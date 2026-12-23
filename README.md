@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://butterfly-nova-studio.vercel.app"><strong>Live demo</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
