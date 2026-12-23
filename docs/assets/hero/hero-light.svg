@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" role="img" aria-label="Butterfly — Counterfactual financial decision lab showing NOVA cash trajectories diverging from June">
+  <defs>
+    <linearGradient id="bgL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#faf9fc"/>
+      <stop offset="100%" stop-color="#f2eff8"/>
+    </linearGradient>
+    <linearGradient id="altAreaL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5b3fa8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#5b3fa8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="380" rx="16" fill="url(#bgL)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="378.5" rx="15.25" fill="none" stroke="#1c1630" stroke-opacity="0.10" stroke-width="1.5"/>
+
+  <g transform="translate(64, 72)">
+    <rect width="40" height="40" rx="10" fill="#171226"/>
+    <g transform="translate(5, 5) scale(0.5)">
+      <path fill="#d3bdff" d="M30 31Q-2 -10 12 26L22 33Q4 35 17 47Q23 54 30 34Q37 54 43 47Q56 35 38 33L48 26Q62 -10 30 31"/>
+    </g>
+    <text x="54" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" letter-spacing="2.2" fill="#5e5773">DECISION LAB · LOCAL-FIRST</text>
+  </g>
+
+  <text x="64" y="196" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="400" letter-spacing="-1.5" fill="#171226">Butterfly</text>
+  <text x="66" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#463f59">Rewind a 12-month ledger. Vary hiring, spend, and</text>
+  <text x="66" y="268" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#463f59">launch timing. Measure the cash consequence.</text>
+
+  <g transform="translate(66, 304)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#5e5773">
+    <text x="0" y="0">1,485 STRATEGIES</text>
+    <text x="148" y="0" fill="#b7b0c9">/</text>
+    <text x="168" y="0">1,000 PAIRED TRIALS</text>
+    <text x="342" y="0" fill="#b7b0c9">/</text>
+    <text x="362" y="0">ZERO REQUIRED KEYS</text>
+  </g>
+
+  <rect x="650" y="52" width="566" height="276" rx="12" fill="#ffffff" stroke="#1c1630" stroke-opacity="0.10"/>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" fill="#5e5773">
+    <text x="672" y="80" letter-spacing="1.2">NOVA CASE · CASH BALANCE (₹ LAKH)</text>
+    <text x="1194" y="80" text-anchor="end" fill="#5b3fa8">JUNE FORK</text>
+  </g>
+
+  <g stroke="#1c1630" stroke-opacity="0.07" stroke-width="1">
+    <line x1="688" y1="106" x2="1184" y2="106"/>
+    <line x1="688" y1="173.7" x2="1184" y2="173.7"/>
+    <line x1="688" y1="241.4" x2="1184" y2="241.4"/>
+  </g>
+  <line x1="688" y1="268.5" x2="1184" y2="268.5" stroke="#b92e46" stroke-opacity="0.40" stroke-dasharray="4 4"/>
+  <text x="680" y="272" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#b92e46">₹0</text>
+  <text x="680" y="110" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#6f6885">240</text>
+  <text x="680" y="177" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#6f6885">140</text>
+
+  <line x1="913.5" y1="98" x2="913.5" y2="282" stroke="#5b3fa8" stroke-opacity="0.28" stroke-dasharray="3 4"/>
+
+  <path d="M868.4,159.5 L913.5,169.0 L958.5,179.1 L1003.6,189.3 L1048.7,200.8 L1093.8,212.3 L1138.9,222.4 L1184.0,230.6 L1184.0,269.8 L1138.9,256.9 L1093.8,242.1 L1048.7,225.8 L1003.6,209.6 L958.5,192.6 L913.5,175.7 Z" fill="url(#altAreaL)"/>
+
+  <polyline fill="none" stroke="#766e8d" stroke-width="2" stroke-dasharray="5 4"
+    points="688.0,114.1 733.1,123.6 778.2,135.1 823.3,147.3 868.4,159.5 913.5,175.7 958.5,192.6 1003.6,209.6 1048.7,225.8 1093.8,242.1 1138.9,256.9 1184.0,269.8"/>
+
+  <polyline fill="none" stroke="#5b3fa8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"
+    points="688.0,114.1 733.1,123.6 778.2,135.1 823.3,147.3 868.4,159.5 913.5,169.0 958.5,179.1 1003.6,189.3 1048.7,200.8 1093.8,212.3 1138.9,222.4 1184.0,230.6"/>
+
+  <circle cx="868.4" cy="159.5" r="3.5" fill="#ffffff" stroke="#5b3fa8" stroke-width="2"/>
+  <circle cx="1184.0" cy="230.6" r="4.5" fill="#5b3fa8"/>
+  <circle cx="1184.0" cy="269.8" r="4" fill="#b92e46"/>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">
+    <text x="1174" y="218" text-anchor="end" fill="#3a2575">Alternative · ₹56L</text>
+    <text x="1174" y="287" text-anchor="end" fill="#b92e46">Historical · −₹2L</text>
+  </g>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#6f6885" text-anchor="middle">
+    <text x="688" y="308">Jan</text>
+    <text x="778" y="308">Mar</text>
+    <text x="868" y="308">May</text>
+    <text x="913.5" y="308" fill="#5b3fa8">Jun</text>
+    <text x="1004" y="308">Aug</text>
+    <text x="1094" y="308">Oct</text>
+    <text x="1184" y="308">Dec</text>
+  </g>
+</svg>

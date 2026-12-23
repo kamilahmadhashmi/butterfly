@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Butterfly — Local-first counterfactual financial decision lab">
+  <defs>
+    <linearGradient id="spBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0912"/>
+      <stop offset="55%" stop-color="#120e1e"/>
+      <stop offset="100%" stop-color="#171128"/>
+    </linearGradient>
+    <linearGradient id="spArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c0a5ff" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#c0a5ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#spBg)"/>
+  <rect x="32" y="32" width="1216" height="576" rx="20" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1.5"/>
+
+  <!-- Brand mark -->
+  <g transform="translate(88, 108)">
+    <rect width="52" height="52" rx="13" fill="#1b152d" stroke="#c0a5ff" stroke-opacity="0.38" stroke-width="1.5"/>
+    <g transform="translate(6.5, 6.5) scale(0.65)">
+      <path fill="#c9afff" d="M30 31Q-2 -10 12 26L22 33Q4 35 17 47Q23 54 30 34Q37 54 43 47Q56 35 38 33L48 26Q62 -10 30 31"/>
+    </g>
+    <text x="72" y="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" letter-spacing="2.8" fill="#a7a4b7">BUTTERFLY · DECISION LAB</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="88" y="294" font-family="Georgia, 'Times New Roman', serif" font-size="108" font-weight="400" letter-spacing="-2" fill="#f6f4fb">Butterfly</text>
+  <text x="92" y="358" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#ccc6dc">Local-first counterfactual simulator</text>
+  <text x="92" y="394" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#ccc6dc">for 12-month startup ledgers.</text>
+
+  <!-- Metadata strip -->
+  <g transform="translate(92, 514)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#a7a4b7">
+    <text x="0" y="0">NEXT.JS 16</text>
+    <text x="116" y="0" fill="#4f4668">/</text>
+    <text x="140" y="0">1,485 STRATEGIES</text>
+    <text x="308" y="0" fill="#4f4668">/</text>
+    <text x="332" y="0">1,000 PAIRED TRIALS</text>
+  </g>
+
+  <!-- Authentic NOVA trajectory panel (exact lib/engine.ts output) -->
+  <rect x="664" y="108" width="528" height="424" rx="16" fill="#100d1a" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1.5"/>
+  <text x="696" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" letter-spacing="1.6" fill="#8f89a3">NOVA TECHNOLOGIES · ₹ LAKH</text>
+  <text x="1160" y="150" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#c0a5ff">JUNE FORK</text>
+
+  <!-- Numbers -->
+  <text x="696" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8f89a3">HISTORICAL</text>
+  <text x="696" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="600" fill="#c0a5ff">−₹2L</text>
+
+  <text x="866" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8f89a3">ALTERNATIVE</text>
+  <text x="866" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="600" fill="#f3cfa0">₹56L</text>
+
+  <text x="1036" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#8f89a3">DIFFERENCE</text>
+  <text x="1036" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="600" fill="#7be0b5">+₹58L</text>
+
+  <!-- Chart: x 696..1156 (step 41.818), y 292 (240L) .. 476 (-20L), scale = 184/260 = 0.70769 -->
+  <line x1="696" y1="292" x2="1156" y2="292" stroke="#ffffff" stroke-opacity="0.06"/>
+  <line x1="696" y1="362.8" x2="1156" y2="362.8" stroke="#ffffff" stroke-opacity="0.06"/>
+  <line x1="696" y1="433.5" x2="1156" y2="433.5" stroke="#ffffff" stroke-opacity="0.06"/>
+  <line x1="696" y1="461.8" x2="1156" y2="461.8" stroke="#ff8f9b" stroke-opacity="0.40" stroke-dasharray="4 4"/>
+  <!-- June vertical guide idx 5 => x = 696 + 5*41.818 = 905.1 -->
+  <line x1="905.1" y1="286" x2="905.1" y2="478" stroke="#c0a5ff" stroke-opacity="0.28" stroke-dasharray="3 4"/>
+
+  <path d="M863.3,347.9 L905.1,357.8 L946.9,368.4 L988.7,379.1 L1030.5,391.1 L1072.4,403.1 L1114.2,413.7 L1156.0,422.2 L1156.0,463.3 L1114.2,449.8 L1072.4,434.2 L1030.5,417.3 L988.7,400.3 L946.9,382.6 L905.1,364.9 Z" fill="url(#spArea)"/>
+
+  <polyline fill="none" stroke="#9e87e0" stroke-width="2.6" stroke-dasharray="5 4"
+    points="696.0,300.5 737.8,310.4 779.6,322.4 821.5,335.2 863.3,347.9 905.1,364.9 946.9,382.6 988.7,400.3 1030.5,417.3 1072.4,434.2 1114.2,449.8 1156.0,463.3"/>
+
+  <polyline fill="none" stroke="#f3cfa0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+    points="696.0,300.5 737.8,310.4 779.6,322.4 821.5,335.2 863.3,347.9 905.1,357.8 946.9,368.4 988.7,379.1 1030.5,391.1 1072.4,403.1 1114.2,413.7 1156.0,422.2"/>
+
+  <circle cx="863.3" cy="347.9" r="4.5" fill="#100d1a" stroke="#f3cfa0" stroke-width="2.2"/>
+  <circle cx="1156.0" cy="422.2" r="5.5" fill="#f3cfa0"/>
+  <circle cx="1156.0" cy="463.3" r="5" fill="#ff8f9b"/>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#77718b" text-anchor="middle">
+    <text x="696" y="502">Jan</text>
+    <text x="780" y="502">Mar</text>
+    <text x="863" y="502">May</text>
+    <text x="905" y="502" fill="#c0a5ff">Jun</text>
+    <text x="989" y="502">Aug</text>
+    <text x="1072" y="502">Oct</text>
+    <text x="1156" y="502">Dec</text>
+  </g>
+</svg>
