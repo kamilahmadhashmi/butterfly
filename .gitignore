@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+*.log
+*.zip
+test-results/
+.vercel/
+.firebaserc
+public/ml/
+public/ocr/*.js
+public/pdf.worker.min.mjs
+.DS_Store
+Thumbs.db

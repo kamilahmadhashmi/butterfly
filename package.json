@@ -1,0 +1,60 @@
+{
+  "name": "butterfly-studio",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "tsc --noEmit",
+    "prebuild": "node scripts/assets.mjs",
+    "predev": "node scripts/assets.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "documents": "node scripts/documents.mjs"
+  },
+  "dependencies": {
+    "@fontsource/instrument-serif": "latest",
+    "@huggingface/transformers": "^4.3.2",
+    "@react-three/fiber": "^9",
+    "@vercel/blob": "latest",
+    "d3-scale": "latest",
+    "d3-shape": "latest",
+    "fflate": "^0.8.4",
+    "firebase": "^12.19.0",
+    "geist": "latest",
+    "jose": "latest",
+    "lucide-react": "latest",
+    "motion": "latest",
+    "next": "^16",
+    "papaparse": "latest",
+    "pdfjs-dist": "latest",
+    "react": "~19.3.0",
+    "react-dom": "~19.3.0",
+    "read-excel-file": "latest",
+    "tesseract.js": "latest",
+    "three": "latest",
+    "zod": "latest",
+    "zustand": "latest"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "latest",
+    "@playwright/test": "latest",
+    "@types/d3-scale": "latest",
+    "@types/d3-shape": "latest",
+    "@types/node": "^22",
+    "@types/papaparse": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/three": "latest",
+    "prettier": "latest",
+    "tsx": "latest",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.5"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

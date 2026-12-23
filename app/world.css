@@ -1,0 +1,425 @@
+.worlds {
+  margin: 40px 0 80px;
+  min-width: 0;
+}
+.worlds textarea {
+  width: 100%;
+  min-height: 160px;
+  border-radius: 12px;
+  background: #101020;
+  border: 1px solid var(--line);
+  color: inherit;
+  padding: 12px;
+}
+.worlds summary {
+  cursor: pointer;
+  color: #82e6d3;
+  padding: 12px 0;
+}
+.worlds figcaption {
+  font-size: 13px;
+  color: #c3bada;
+}
+.worlds h1 {
+  font: clamp(42px, 6vw, 84px)/1 var(--serif);
+  letter-spacing: -0.035em;
+  margin: 12px 0 24px;
+}
+.worlds h3 {
+  margin: 24px 0 12px;
+  color: #e4d9ff;
+}
+.worlds p {
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.world-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 294px;
+  gap: 20px;
+  align-items: start;
+}
+.world-panel {
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 30px);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at 0 0, #24194288, transparent 72%), #10101b;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.world-panel h2 {
+  font-size: 21px;
+}
+.world-actions,
+.worlds .spread {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.world-panel button,
+.world-actions button,
+.world-actions label {
+  color: #e1d7fa;
+  padding: 10px 14px;
+  border: 1px solid #c6abff33;
+  border-radius: 12px;
+  background: #af97ff0d;
+  font-size: 13px;
+  margin: 3px 0;
+  transition: background 0.2s;
+}
+.world-panel button:hover,
+.world-actions button:hover,
+.worlds button[aria-pressed="true"] {
+  background: #755ba555;
+  border-color: #bc9aff;
+}
+.worlds button:disabled {
+  opacity: 0.6;
+}
+.worlds input,
+.worlds select {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  accent-color: #bc9aff;
+}
+.worlds input:not([type="range"]),
+.worlds select {
+  background: #101020;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: white;
+}
+.worlds label {
+  display: block;
+  font-size: 13px;
+  margin: 14px 0;
+  color: #cdc4df;
+}
+.worlds label b {
+  float: right;
+  color: #ddcaff;
+}
+.worlds input[type="file"] {
+  width: 200px;
+  font-size: 11px;
+}
+.worlds fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.world-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+.world-stats strong,
+.nodes strong {
+  display: block;
+  font: 500 clamp(15px, 1.6vw, 24px) var(--mono);
+  color: #e3d5ff;
+  margin-top: 6px;
+}
+.world-stats small,
+.worlds small {
+  color: #bab5cc;
+}
+.timeline-scroll {
+  overflow: auto;
+  margin: 20px 0 0;
+  background: linear-gradient(180deg, #9773ff0e, transparent);
+  border-radius: 12px;
+}
+.timeline-scroll svg {
+  display: block;
+  font: 12px var(--mono);
+  fill: #d6cee9;
+}
+.timeline-scroll polyline {
+  cursor: pointer;
+}
+.branchlist {
+  display: grid;
+  margin: 18px 0;
+  max-height: 300px;
+  overflow: auto;
+}
+.branchlist button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.nodes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.effect {
+  display: grid;
+  grid-template-columns: 65px 1fr 100px;
+  align-items: center;
+  gap: 8px;
+  font: 13px var(--mono);
+  margin: 15px 0;
+}
+.effect span {
+  height: 10px;
+  border-radius: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail {
+    animation: reveal 0.85s ease-out;
+  }
+  .nodes button,
+  .effect span {
+    animation: reveal 0.45s both;
+  }
+  @keyframes reveal {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+@media (max-width: 1050px) {
+  .world-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .worlds aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .worlds aside h2 {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 680px) {
+  .world-stats,
+  .nodes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .worlds aside {
+    display: block;
+  }
+  .worlds .tabs {
+    justify-content: flex-start;
+    overflow: auto;
+  }
+  .worlds {
+    margin-top: 24px;
+  }
+}
+@media print {
+  body:has(.worlds),
+  .worlds,
+  .worlds * {
+    background: white !important;
+    box-shadow: none !important;
+  }
+  .worlds figure {
+    break-inside: avoid;
+  }
+  .worlds figure text {
+    fill: #111;
+  }
+  .worlds tr {
+    break-inside: avoid;
+  }
+  .worlds aside,
+  .worlds .world-actions,
+  .worlds .tabs,
+  .worlds button {
+    display: none !important;
+  }
+  .world-layout {
+    display: block;
+  }
+  .world-panel {
+    padding: 0;
+    background: white;
+  }
+  .worlds * {
+    color: #111 !important;
+  }
+  .worlds table {
+    min-width: 0 !important;
+    width: 100%;
+    font-size: 10px;
+  }
+  .worlds th,
+  .worlds td {
+    padding: 3px;
+  }
+  .worlds .table {
+    overflow: visible;
+    max-height: none;
+  }
+  .worlds h1 {
+    font-size: 28px;
+  }
+  .worlds p {
+    font-size: 11px;
+  }
+}
+.worlds .tabs {
+  overflow-x: auto;
+  justify-content: flex-start;
+}
+.worlds .tabs button {
+  padding: 0 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (min-width: 850px) {
+  .worlds .tabs {
+    flex-wrap: wrap;
+    column-gap: 22px;
+    row-gap: 0;
+  }
+}
+@media (max-width: 849px) {
+  .worlds .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+  .worlds .tabs button {
+    font-size: 12px;
+    text-align: left;
+    min-width: 0;
+  }
+}
+.worlds fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.worlds .op-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.world-actions details {
+  width: 100%;
+}
+.worlds .timeline-scroll {
+  overflow-y: hidden;
+}
+.worlds .world-actions button {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .worlds .fan polygon {
+    animation: solidify 1.45s both;
+  }
+  .worlds .fan .trail {
+    animation: bloom 1.5s both;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  .worlds .collapse,
+  .worlds .shock {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulse-out 1s ease-out 2;
+  }
+  .worlds .timeline-scroll circle:not(.shock, .collapse) {
+    transition:
+      cx 0.26s,
+      cy 0.26s;
+  }
+  @keyframes pulse-out {
+    0% {
+      transform: scale(0.4);
+    }
+    70% {
+      transform: scale(2.8);
+      opacity: 0.2;
+    }
+  }
+  @keyframes solidify {
+    0%,
+    36% {
+      opacity: 0;
+    }
+  }
+  @keyframes bloom {
+    from {
+      transform: scaleY(0.03);
+    }
+    55% {
+      transform: scaleY(1.16);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .worlds * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.space canvas {
+  width: 100%;
+  height: clamp(300px, 48vh, 560px);
+  background: radial-gradient(ellipse at 66% 40%, #291c49, #0b0917 85%);
+  border-radius: 18px;
+  touch-action: none;
+  cursor: grab;
+  display: block;
+  margin-top: 12px;
+  border: 1px solid #594672;
+}
+.space canvas:active {
+  cursor: grabbing;
+}
+.worlds .frag {
+  display: grid;
+  grid-template-columns: 38% 1fr 30%;
+  align-items: center;
+  width: 100%;
+  gap: 5px;
+  text-align: left;
+}
+.frag i {
+  height: 7px;
+  border-radius: 8px;
+}
+.frag span:last-child {
+  text-align: right;
+}
+.worlds fieldset {
+  margin: 10px 0;
+}
+.worlds pre {
+  font-size: 12px;
+  padding: 14px;
+  background: #090916;
+}
+@media print {
+  .worlds .screen-only,
+  .worlds .tabs {
+    display: none !important;
+  }
+}
+.worlds .prism { margin: 16px 0; background:linear-gradient(125deg,#221c38,#10101e);padding: 14px 18px; border:1px solid var(--line);border-radius:16px; overflow-wrap:anywhere }
+.worlds .prismRow { padding:16px 0 4px;border-top:1px solid var(--line); margin-top:12px }
+.worlds .prismRow svg {display:block;margin:10px 0}
+.worlds .prism select {max-width:100%}
+@media(prefers-reduced-motion:no-preference){
+.worlds .prism[open] polyline {stroke-dasharray:1;animation:plotRisk 900ms ease-out both}
+@keyframes plotRisk {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media print{.worlds .prism{background:none;color:inherit}}

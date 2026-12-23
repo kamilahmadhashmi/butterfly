@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+ match /studios/{studio} {
+   function verified(){return request.auth != null && request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider == "google.com";}
+   function member(){return verified() && (resource.data.owner == request.auth.uid || resource.data.editor == request.auth.token.email);}
+   function valid(){let d=request.resource.data;return d.keys().hasOnly(['owner','editor','revision','payload','author','approved','previous','older','oldest','viewer']) && d.owner is string && d.editor is string && d.editor.size() <= 254 && d.payload is string && d.payload.size()<65536 && d.revision is int && d.author==request.auth.uid && d.approved==false;}
+   function archive(){let d=request.resource.data; return d.previous==resource.data.payload && d.older==resource.data.get('previous','') && d.oldest==resource.data.get('older','');}
+   allow create: if verified() && valid() && !request.resource.data.keys().hasAny(['previous','older','oldest','viewer']) && request.resource.data.owner==request.auth.uid && request.resource.data.revision==1;
+   allow get: if member() || (verified() && resource.data.get('viewer','')==request.auth.token.email && request.auth.token.email!='');
+   allow delete: if verified() && resource.data.owner==request.auth.uid;
+   allow update: if member() && (
+     (valid() && archive() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payload','revision','author','approved','previous','older','oldest']) && request.resource.data.revision==resource.data.revision+1) ||
+     (resource.data.owner==request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewer','editor']) && request.resource.data.get('viewer','') is string && request.resource.data.get('viewer','').size()<=254 && request.resource.data.editor is string && request.resource.data.editor.size()<=254) ||
+     (resource.data.owner==request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved']) && request.resource.data.approved==true)
+   );
+ }
+ match /reviews/{room} {
+   function verified(){return request.auth != null && request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider == "google.com";}
+   function member(){return verified() && (resource.data.owner == request.auth.uid || resource.data.guest == request.auth.token.email);}
+   allow get: if member();
+   allow create: if verified() && request.resource.data.keys().hasOnly(['owner','guest','payload','notes'])
+      && request.resource.data.owner == request.auth.uid && request.resource.data.guest is string
+      && request.resource.data.guest.size() <= 254 && request.resource.data.payload is string
+      && request.resource.data.payload.size() < 65536 && request.resource.data.notes == [];
+   allow update: if member() && (
+      (resource.data.owner == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guest']) && request.resource.data.guest == "")
+      || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notes'])
+       && request.resource.data.notes is list && request.resource.data.notes.size() <= 40
+       && request.resource.data.notes.size() == resource.data.notes.size()+1
+       && request.resource.data.notes[resource.data.notes.size()] is string
+       && request.resource.data.notes[resource.data.notes.size()].size() < 600
+       && request.resource.data.notes == resource.data.notes.concat([request.resource.data.notes[resource.data.notes.size()]])));
+ }
+ match /users/{uid}/scenarios/current {
+ function ownWorkspace(){
+   return request.auth != null && request.auth.uid == uid
+     && request.auth.token.firebase.sign_in_provider == "google.com"
+     && request.auth.token.email_verified == true;
+ }
+ function valid(){return request.resource.data.keys().hasOnly(['payload','revision']) && request.resource.data.payload is string && request.resource.data.payload.size() < 262144 && request.resource.data.revision is int;}
+ allow get: if ownWorkspace();
+ allow create: if ownWorkspace() && valid() && request.resource.data.revision == 1;
+ allow update: if ownWorkspace() && valid() && request.resource.data.revision == resource.data.revision+1;
+ allow delete: if ownWorkspace();
+ }
+ }
+}
