@@ -1,6 +1,6 @@
 # Projection Studio
 
-Open Lab, then Operations, then Projection studio. Capture the current Lab branch to replace the projection with its December closing position. The snapshot stays separate from the twelve-month simulator until you explicitly capture it again. Export JSON before replacing it if you want to retain the old version.
+Open Lab, then Operations, then Projection studio. Capture the current Lab branch to replace the projection with its fiscal year-end closing position. The snapshot stays separate from the twelve-month simulator until you explicitly capture it again. Export JSON before replacing it if you want to retain the old version.
 
 ## Working with projections
 
@@ -8,7 +8,7 @@ Choose a starting month and a 1–60 month horizon. Edit a branch’s drivers an
 
 Software, Distribution and Services templates fill illustrative assumptions in the draft for review. Evidence notes record the source, confidence and rationale for five model relationships. Estimated and study labels require a source reference. These labels are user assessments and do not validate causality.
 
-The quick search evaluates 99 staff and price combinations. Advanced search supports up to four ranges and 4,096 combinations, with cash, revenue, debt and unmet-demand constraints. Results can be forked for review. Search does not establish a global optimum.
+The quick search evaluates 99 staff and price combinations. Advanced search supports up to eight ranges with cash, revenue, debt and unmet-demand constraints. Exact search checks up to 4,096 combinations. Adaptive search samples larger grids with a budget of 512, 2,048 or 4,096 evaluations. Results can be forked for review. Search does not establish a global optimum.
 
 ## Model and exports
 
