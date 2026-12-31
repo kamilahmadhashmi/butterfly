@@ -12,7 +12,7 @@ import { initial } from "../lib/worlds";
 test("paired group estimate removes a fixed group difference", () => {
   const x = nova.income,
     y = x.map((v, i) => v + 2 + (i >= 6 ? 4 : 0));
-  assert.deepEqual(impact(y, x, 6), { estimate: 4, placebo: 0 });
+  assert.deepEqual(impact(y, x, 6), { estimate: 4, placebo: 0, pretrend: 0 });
   assert.throws(() => impact(y, x.slice(1), 6));
 });
 test("linear data give a perfect held-out fit", () => {

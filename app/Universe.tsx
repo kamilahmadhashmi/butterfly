@@ -1,6 +1,7 @@
 import { useRef, useState, useMemo, useEffect } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
-import { months, money, base, simulate } from "../lib/engine";
+import { money, base, simulate } from "../lib/engine";
+import { fiscalPeriods } from "../lib/calendar";
 import { run, type Experiment } from "../lib/worlds";
 type Point = {
   x: number;
@@ -23,6 +24,7 @@ export default function Universe({
   select: (k: number, i: number) => void;
   fork: () => void;
 }) {
+  const months = fiscalPeriods(x.ledger);
   const ref = useRef<HTMLCanvasElement>(null);
   const dots = useRef<Point[]>([]),
     gesture = useRef<

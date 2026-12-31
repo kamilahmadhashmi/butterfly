@@ -1,5 +1,9 @@
 import { z } from "zod";
+import { projectionSchema } from "./projection-schema";
+import { runMonths } from "./monthly-engine";
+import { fiscalPeriods } from "./calendar";
 import {
+  defaultAssumptions,
   simulate,
   base,
   schema,
@@ -106,6 +110,7 @@ export const fileSchema = z
     ledger: ledgerSchema,
     seed: int(999999),
     source: z.string().max(300).optional(),
+    projection: projectionSchema.optional(),
     branches: z
       .array(
         z.object({
@@ -143,11 +148,11 @@ export function run(
   let outstanding = 0,
     receivable = 0,
     pending = p.fund;
-  let cash = l.opening,
-    users = p.accounts,
+  let users = p.accounts,
     ref = p.accounts,
     work = 0;
-  return rows.map((r, i) => {
+  return runMonths(l.opening, rows.length, (i) => {
+    const r = rows[i];
     const live = i >= p.at,
       shock = live ? p.severity / 100 : 0,
       price = live ? p.price / 100 : 0,
@@ -209,7 +214,10 @@ export function run(
     const equity = live ? pending * factor("Funding delay") : 0;
     pending -= equity;
     const funding = equity + borrowed - principal;
-    const pay = i >= p.start ? (p.hires * 10) / 11 : 0;
+    const pay =
+      i >= p.start
+        ? (p.hires * (l.assumptions ?? defaultAssumptions).cohortPayroll) / 11
+        : 0;
     const salaryFactor =
       (live ? 1 + p.salary / 100 + wageShift : 1) *
       factor("Payroll inflation", 1);
@@ -225,28 +233,34 @@ export function run(
           factor("Cost spike", 1) *
           (1 + (p.shock === "Supplier inflation" ? shock : 0)),
       ) + interest;
-    cash += income - cost + funding;
     return {
-      ...r,
-      capacity,
-      earned,
-      receivable,
-      dueAfterYear: i === 11 ? deferred.slice(12, 18) : [],
-      borrowed,
-      principal,
-      interest,
-      outstanding,
-      equity,
-      income,
-      cost,
-      funding,
-      cash,
-      burn: cost - income,
-      users,
-      adds,
-      attrition,
-      work: Math.min(100, work),
-      mrr: earned,
+      posting: {
+        receipts: income,
+        costs: cost,
+        borrowed: equity + borrowed,
+        principal,
+      },
+      details: {
+        ...r,
+        capacity,
+        earned,
+        receivable,
+        dueAfterYear: i === 11 ? deferred.slice(12, 18) : [],
+        borrowed,
+        principal,
+        interest,
+        outstanding,
+        equity,
+        income,
+        cost,
+        funding,
+        burn: cost - income,
+        users,
+        adds,
+        attrition,
+        work: Math.min(100, work),
+        mrr: earned,
+      },
     };
   });
 }
@@ -428,11 +442,11 @@ export function reconstruct(text: string, scale = 1) {
   return ledgerSchema.parse({
     label: "Reconstructed case",
     opening: scale === 0.00001 ? opening / 100000 : opening * scale,
-    income: income.map((n) => scale === 0.00001 ? n / 100000 : n * scale),
-    cost: cost.map((n) => scale === 0.00001 ? n / 100000 : n * scale),
+    income: income.map((n) => (scale === 0.00001 ? n / 100000 : n * scale)),
+    cost: cost.map((n) => (scale === 0.00001 ? n / 100000 : n * scale)),
   });
 }
-export function propose(line: string, p: Policy) {
+export function propose(line: string, p: Policy, fiscalStart = 1) {
   if (/\d[.,]\d|\b(?:crores?|rupees?|cr)\b/i.test(line))
     throw Error("Use whole, ungrouped amounts in lakh.");
   const q = { ...p },
@@ -465,7 +479,7 @@ export function propose(line: string, p: Policy) {
   }
   const when = line.match(/(?:from|in) ([a-z]{3})/i);
   if (when) {
-    const n = months.findIndex(
+    const n = fiscalPeriods({ fiscalStart }).findIndex(
       (x) => x.toLowerCase() === when[1].toLowerCase(),
     );
     if (n >= 0) {
@@ -480,4 +494,3 @@ export function propose(line: string, p: Policy) {
     );
   return q;
 }
-

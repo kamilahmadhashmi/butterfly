@@ -1,6 +1,7 @@
 import { scaleLinear } from "d3-scale";
 import { line, area } from "d3-shape";
-import { months, money, Rows, trials } from "../lib/engine";
+import { money, Rows, trials } from "../lib/engine";
+import { fiscalMonth } from "../lib/calendar";
 import { useRef, useState, useEffect } from "react";
 export function Plot({
   history,
@@ -9,6 +10,8 @@ export function Plot({
   onPick,
   lab,
   home = false,
+  year = 2026,
+  fiscalStart = 1,
 }: {
   history: Rows;
   branch?: Rows;
@@ -16,7 +19,10 @@ export function Plot({
   onPick: (n: number) => void;
   lab?: ReturnType<typeof trials>;
   home?: boolean;
+  year?: number;
+  fiscalStart?: number;
 }) {
+  const months = history.map(r => r.month);
   const ref = useRef<HTMLDivElement>(null);
   const [w, width] = useState(800);
   const [hover, point] = useState(-1);
@@ -190,7 +196,7 @@ export function Plot({
           className="tip"
           style={{ left: Math.max(0, Math.min(w - 158, x(k) - 75)) }}
         >
-          {months[k]} 2026
+          {months[k]} {fiscalMonth(year, fiscalStart, k).year}
           <br />
           Actual {money(a[k])}
           {b && (

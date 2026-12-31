@@ -3,12 +3,12 @@ import {
   base,
   simulate,
   money,
-  months,
   delta,
   type Ledger,
 } from "../lib/engine";
 import { run, assess, type Policy } from "../lib/worlds";
 import { wingData } from "./Wings";
+import { fiscalPeriods, fiscalName } from "../lib/calendar";
 import "./cinema.css";
 const titles = [
   "A single decision",
@@ -48,9 +48,11 @@ export default function Cinema({
   name: string;
   close: () => void;
 }) {
+  const months = fiscalPeriods(l);
   const box = useRef<HTMLDialogElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
-    bar = useRef<HTMLInputElement>(null);
+    bar = useRef<HTMLInputElement>(null),
+    fade = useRef<{ image: HTMLCanvasElement; start: number } | null>(null);
   const [reduced, reduce] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -85,14 +87,16 @@ export default function Cinema({
       p.hires +
         " hires from " +
         months[p.start] +
-        ". Payroll changes immediately. Capacity ramps over four months.",
+        ". Payroll changes immediately. Capacity ramps over " +
+        (l.assumptions?.rampMonths ?? 4) +
+        " months under the current model.",
       short < 0
         ? "The branch stays above zero. Its lowest month ends at " +
           money(Math.min(...alt)) +
           "."
         : months[short] +
           " is the first month at or below zero. Later months assume continued operations.",
-      "December · History " +
+      fiscalName(l,11) + " · History " +
         money(ref[11]) +
         " · Branch " +
         money(alt[11]) +
@@ -100,7 +104,7 @@ export default function Cinema({
       "50 paths sampled from 1,000 paired trials. " +
         test.alive +
         " stayed above zero throughout the year.",
-      "December · P5 " +
+      fiscalName(l,11) + " · P5 " +
         money(test.low) +
         " · Median " +
         money(test.median) +
@@ -124,7 +128,7 @@ export default function Cinema({
         p.severity +
         "% from " +
         months[p.at] +
-        ". December impact " +
+        ". " + fiscalName(l,11) + " impact " +
         delta(stress[11] - normal[11]) +
         " versus no shock.",
       "The replay returns to recorded cash. Your experiment remains unchanged.",
@@ -152,7 +156,21 @@ export default function Cinema({
       d.close();
     };
   }, []);
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    function changed() {
+      reduce(preference.matches);
+      if (preference.matches) {
+        play(false);
+        progress.current = 1;
+        if (bar.current) bar.current.value = "1";
+      }
+    }
+    preference.addEventListener("change", changed);
+    return () => preference.removeEventListener("change", changed);
+  }, []);
   function seek(n: number, t = reduced ? 1 : 0) {
+    fade.current = null;
     progress.current = t;
     set(n);
     if (bar.current) bar.current.value = String(t);
@@ -179,8 +197,7 @@ export default function Cinema({
         ...test.trails.flat(),
         ...test.bands.flat(),
       );
-    let frame = 0,
-      last = 0;
+    let frame = 0, last = 0, painted = 0;
     function paint(t: number) {
       const w = c.clientWidth,
         h = c.clientHeight,
@@ -263,17 +280,18 @@ export default function Cinema({
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         const s = Math.min(w / 640, h / 456);
+        const theta = 0.44 * Math.sin(t * 6) + 0.13;
+        const sin = Math.sin(theta), cos = Math.cos(theta);
         for (let k = 0; k < wing.length; k += 12) {
           const x = wing[k],
             y = wing[k + 1],
             z = wing[k + 2],
             q = ease(t * 2.1 - Math.abs(x) / 330);
-          const theta = 0.44 * Math.sin(t * 6) + 0.13;
-          const depth = z + Math.abs(x) * Math.sin(theta),
+          const depth = z + Math.abs(x) * sin,
             scale = (s * 760) / (760 - depth);
           const u = blend(
               Math.sin(k) * w * 0.42,
-              x * Math.cos(theta) * scale,
+              x * cos * scale,
               q,
             ),
             v = blend(Math.cos(k * 0.32) * 3 - y * 0.08, -y * scale, q);
@@ -464,13 +482,34 @@ export default function Cinema({
           progress.current + Math.min(100, now - last) / 4300,
         );
       last = now;
-      paint(progress.current);
-      if (bar.current) bar.current.value = String(progress.current);
+      // Limit expensive canvas work to about 30 frames per second.
+      if (!playing || !painted || now - painted >= 32) {
+        paint(progress.current);
+        const transition = fade.current;
+        if (transition && playing && !reduced) {
+          const t = clamp((now - transition.start) / 260);
+          if (t < 1) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1 - ease(t);
+            ctx.drawImage(transition.image, 0, 0, c.width, c.height);
+            ctx.restore();
+          } else fade.current = null;
+        } else if (transition) fade.current = null;
+        painted = now;
+        if (bar.current) bar.current.value = String(progress.current);
+      }
       if (!playing) return;
       if (progress.current >= 1) {
         if (scene === 11) {
           play(false);
           return;
+        }
+        if (!reduced && c.width && c.height) {
+          const image = document.createElement("canvas");
+          image.width = c.width; image.height = c.height;
+          image.getContext("2d")?.drawImage(c, 0, 0);
+          fade.current = { image, start: now };
         }
         progress.current = 0;
         set(scene + 1);
@@ -481,6 +520,7 @@ export default function Cinema({
     function restart() {
       cancelAnimationFrame(frame);
       last = 0;
+      painted = 0;
       frame = requestAnimationFrame(tick);
     }
     const observer = new ResizeObserver(restart);
@@ -495,7 +535,7 @@ export default function Cinema({
       document.removeEventListener("visibilitychange", restart);
       cancelAnimationFrame(frame);
     };
-  }, [scene, data, playing]);
+  }, [scene, data, playing, reduced]);
   return (
     <dialog
       ref={box}

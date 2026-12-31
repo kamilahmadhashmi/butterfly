@@ -1,5 +1,7 @@
 import { useRef, useState, useEffect } from "react";
 import { account } from "../lib/cloud";
+import { fiscalPeriods, fiscalName } from "../lib/calendar";
+import { run as runLab, type Policy } from "../lib/worlds";
 import {
   simulate,
   money,
@@ -11,10 +13,14 @@ import {
 export default function NovaChat({
   plan,
   ledger,
+  lab,
 }: {
   plan: Plan;
   ledger?: Ledger;
+  lab?: Policy;
 }) {
+  const labels = fiscalPeriods(ledger ?? {});
+  const closingMonth = fiscalName(ledger ?? {},11);
   const [history, update] = useState<{ question: string; answer: string }[]>(
       [],
     ),
@@ -53,12 +59,16 @@ export default function NovaChat({
         body: JSON.stringify({
           ...(ledger
             ? {
-                topic: "document",
+                topic: lab ? "lab" : "document",
                 consent: "reviewed-nonconfidential-figures",
+                ...(lab ? { policy: lab } : {}),
                 figures: {
                   opening: ledger.opening,
                   income: ledger.income,
                   cost: ledger.cost,
+                  ...(ledger.assumptions
+                    ? { assumptions: ledger.assumptions }
+                    : {}),
                 },
               }
             : { topic: "conversation", consent: "fictional-nova-only" }),
@@ -90,24 +100,63 @@ export default function NovaChat({
   return (
     <details style={{ marginTop: 18 }}>
       <summary style={{ cursor: "pointer" }}>
-        {ledger ? "Ask Gemini about this document" : "Ask Gemini a question"}
+        {lab
+          ? "Ask Gemini about this Lab branch"
+          : ledger
+            ? "Ask Gemini about this document"
+            : "Ask Gemini a question"}
       </summary>
       {ledger ? (
         <>
           <p>
             Owner only · Reviewed figures in ₹ lakh. Opening{" "}
-            {money(ledger.opening)} · December ledger{" "}
+            {money(ledger.opening)} · {closingMonth} ledger{" "}
             {money(simulate(base, ledger)[11].cash)} · Selected plan{" "}
             {money(simulate(plan, ledger)[11].cash)}.
           </p>
           <details>
             <summary>Review figures sent to Gemini</summary>
+            {lab && (
+              <>
+                <p>Lab policy and uncertainty settings</p>
+                <pre
+                  style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                >
+                  {JSON.stringify(lab, null, 2)}
+                </pre>
+                <p>
+                  Calculated branch · Month, receipts, costs, cash, debt,
+                  receivables
+                </p>
+                {runLab(ledger, lab).map((r) => (
+                  <div key={r.month}>
+                    {r.month} · {money(r.income)} · {money(r.cost)} ·{" "}
+                    {money(r.cash)} · {money(r.outstanding)} ·{" "}
+                    {money(r.receivable)}
+                  </div>
+                ))}
+              </>
+            )}
+            <p>Opening cash · {money(ledger.opening)}</p>
             <p>Month · Receipts · Costs</p>
-            {months.map((m, i) => (
+            {labels.map((m, i) => (
               <div key={m}>
                 {m} · {ledger.income[i]} · {ledger.cost[i]}
               </div>
             ))}
+            {ledger.assumptions && (
+              <div>
+                <p>Hiring ramp · {ledger.assumptions.rampMonths} months</p>
+                <p>
+                  Cohort payroll · {money(ledger.assumptions.cohortPayroll)}
+                </p>
+                <p>Campaign yield · {ledger.assumptions.campaignYield}</p>
+                <p>Launch cost · {money(ledger.assumptions.launchCost)}</p>
+                <p>
+                  Capacity effects begin · {labels[ledger.assumptions.lossFrom]}
+                </p>
+              </div>
+            )}
           </details>
           <p>
             The file, company name and raw text stay out of this request. Use
@@ -156,7 +205,7 @@ export default function NovaChat({
           disabled={busy}
         />{" "}
         {ledger ? (
-          "I reviewed the figures and agree to send nonconfidential amounts, plan, calculated results, question and up to three prior exchanges to Google. No sensitive or personal data."
+          "I reviewed the figures and agree to send nonconfidential amounts, policy, calculated results, question and up to three prior exchanges to Google. No sensitive or personal data."
         ) : (
           <>
             I agree to send this fictional NOVA question, up to three prior
@@ -174,13 +223,22 @@ export default function NovaChat({
           borderRadius: 12,
           marginTop: 12,
         }}
-        aria-label={ledger ? "Document question" : "NOVA question"}
+        aria-label={
+          lab
+            ? "Lab branch question"
+            : ledger
+              ? "Document question"
+              : "NOVA question"
+        }
         placeholder="Why does hiring later change December cash?"
         rows={4}
         maxLength={1500}
         disabled={busy}
         value={question}
-        onChange={(e) => type(e.target.value)}
+        onChange={(e) => {
+          type(e.target.value);
+          if (ledger) accept(false);
+        }}
       />
       <button
         className="primary full"

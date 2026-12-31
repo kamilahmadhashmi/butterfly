@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { removeButterflyDeviceData } from "../lib/device";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -41,11 +42,11 @@ import {
   cancel,
   schema,
   ledgerSchema,
+  defaultAssumptions,
   simulate,
   money,
   delta,
   possible,
-  months,
   names,
   search,
   describe,
@@ -53,6 +54,8 @@ import {
 } from "../lib/engine";
 import Wings from "./Wings";
 import { Plot } from "./Plot";
+import BusinessModel from "./BusinessAssumptions";
+import { fiscalMonth, fiscalPeriods } from "../lib/calendar";
 const Importer = dynamic(() => import("./Importer"), {
   loading: () => <p>Loading import tools…</p>,
 });
@@ -190,7 +193,11 @@ function Modal({
   );
 }
 export default function Studio() {
+  const clearingDevice = useRef(false);
   const { ledger, plan, saved } = useCase();
+  const year = ledger.year ?? 2026;
+  const months = fiscalPeriods(ledger);
+  const period = (i: number) => fiscalMonth(year, ledger.fiscalStart ?? 1, i);
   const [revisionUid, setRevisionUid] = useState("");
   const [cloudRevision, setCloudRevision] = useState(0);
   const [page, setPage] = useState<Page>("Overview"),
@@ -215,10 +222,12 @@ export default function Studio() {
     now = alt[11],
     diff = now.cash - end.cash;
   const novaMode =
+    !ledger.assumptions && (ledger.fiscalStart ?? 1) === 1 &&
     ledger.label === nova.label &&
     JSON.stringify(ledger.income) === JSON.stringify(nova.income) &&
     JSON.stringify(ledger.cost) === JSON.stringify(nova.cost) &&
     ledger.opening === 240;
+  const model = ledger.assumptions ?? defaultAssumptions;
   const matches = useMemo(
     () => search(plan.loss, target, staff, floor, ledger),
     [plan.loss, target, staff, floor, ledger],
@@ -236,7 +245,7 @@ export default function Studio() {
     if (!possible(next)) {
       next.launch = 8;
       notify(
-        "August requires at least 8 June hires. Launch moved to September.",
+        months[7] + " requires at least 8 " + months[5] + " hires. Launch moved to " + months[8] + ".",
       );
     }
     useCase.setState({ plan: schema.parse(next) });
@@ -266,7 +275,7 @@ export default function Studio() {
     load(true);
   }, []);
   useEffect(() => {
-    if (loaded)
+    if (loaded && !clearingDevice.current)
       try {
         localStorage.setItem(
           "butterfly-v1",
@@ -413,10 +422,11 @@ export default function Studio() {
       </header>
       <m.main
         key={page}
-        initial={reduced ? false : { opacity: 0.35, y: 7 }}
+        initial={!loaded || reduced ? false : { opacity: 0.35, y: 7 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.32 }}
         className="bound"
+        data-ready={loaded ? "true" : "false"}
       >
         {page === "Lab" ? (
           <Worlds ledger={ledger} plan={plan} saved={saved} />
@@ -482,7 +492,7 @@ export default function Studio() {
                     }}
                   >
                     <Rewind />
-                    Rewind to June <ArrowRight />
+                    Rewind to {months[5]} <ArrowRight />
                   </button>
                 </div>
                 <div className="mini">
@@ -490,9 +500,11 @@ export default function Studio() {
                     <span>
                       <i /> Cash reserves
                     </span>
-                    <small>Jan – Dec 2026</small>
+                    <small>{months[0]} {period(0).year} – {months[11]} {period(11).year}</small>
                   </div>
                   <Plot
+                    year={year}
+                    fiscalStart={ledger.fiscalStart}
                     history={historical}
                     index={-1}
                     home
@@ -504,7 +516,7 @@ export default function Studio() {
                   <strong className={end.cash <= 0 ? "red" : ""}>
                     {money(end.cash)}
                   </strong>
-                  <small>Dec 2026</small>
+                  <small>{months[11]} {period(11).year}</small>
                 </div>
               </div>
             </section>
@@ -546,6 +558,8 @@ export default function Studio() {
                       ))}
                     </div>
                     <Plot
+                      year={year}
+                      fiscalStart={ledger.fiscalStart}
                       index={index}
                       history={historical}
                       branch={alt}
@@ -567,7 +581,9 @@ export default function Studio() {
                       >
                         {playing ? <Pause /> : <Play />}
                       </button>
-                      <b>{months[index]} 2026</b>
+                      <b>
+                        {months[index]} {period(index).year}
+                      </b>
                       <span>
                         {rewinding
                           ? "Rewinding…"
@@ -589,6 +605,12 @@ export default function Studio() {
                         Original
                       </button>
                     </div>
+                    <button
+                      className="ghost full"
+                      onClick={() => show("Business model settings")}
+                    >
+                      Business model settings
+                    </button>
                     <Range
                       label="New hires"
                       value={plan.hires}
@@ -603,7 +625,7 @@ export default function Studio() {
                     >
                       {months.slice(5, 9).map((v, i) => (
                         <option key={v} value={i + 5}>
-                          Hire in {v} 2026
+                          Hire in {v} {period(i+5).year}
                         </option>
                       ))}
                     </select>
@@ -624,10 +646,10 @@ export default function Studio() {
                           disabled={plan.hires < 8 || plan.start !== 5}
                           value={7}
                         >
-                          August · Early
+                          {months[7]} · Early
                         </option>
-                        <option value={8}>September · Standard</option>
-                        <option value={9}>October · Late</option>
+                        <option value={8}>{months[8]} · Standard</option>
+                        <option value={9}>{months[9]} · Late</option>
                       </select>
                     </label>
                     <button
@@ -670,7 +692,7 @@ export default function Studio() {
                   {tab === 0 && (
                     <>
                       <div className="spread">
-                        <h2>December outcome</h2>
+                        <h2>{months[11]} outcome</h2>
                         <b className={now.cash > 0 ? "mint" : "red"}>
                           {now.cash > 0
                             ? "Positive closing cash"
@@ -726,14 +748,14 @@ export default function Studio() {
                           ? "Cash reaches zero or less in " +
                             alt.find((x) => x.cash <= 0)?.month +
                             ". Later balances assume bridge funding is available to continue operations."
-                          : "Cash stays positive through December."}{" "}
-                        Runway holds December burn constant.
+                          : "Cash stays positive through " + months[11] + "."}{" "}
+                        Runway holds closing-month burn constant.
                       </p>
                     </>
                   )}
                   {tab === 1 && (
                     <>
-                      <h2>December · Trace the decision</h2>
+                      <h2>{months[11]} · Trace the decision</h2>
                       <div className="chain">
                         {["Hiring", "Capacity", "Revenue", "Cash"].map(
                           (k, i) => (
@@ -758,17 +780,25 @@ export default function Studio() {
                       <div className="via">
                         <span>
                           ↳ Payroll change also affects cash directly ·{" "}
-                          {delta(((11 - plan.hires) * 10) / 11)} saved in
-                          December
+                          {delta(
+                            ((11 - plan.hires) * model.cohortPayroll) / 11,
+                          )}{" "}
+                          saved in {months[11]}
                         </span>
                       </div>
                       <p>
                         {
                           [
-                            "Each cohort of 11 costs ₹10L per month, scaled by active hires. Payroll also affects cash directly.",
-                            "The new cohort reaches 25%, 50%, 75%, then 100% of its hired capacity. Ratio is relative to the original 11.",
-                            "From September, lost monthly receipts equal the penalty times missing cohort capacity. Marketing and launch timing also affect receipts.",
-                            "Opening cash plus receipts less payments. December net movement is " +
+                            "Each cohort of 11 costs " +
+                              money(model.cohortPayroll) +
+                              " per month, scaled by active hires. Payroll also affects cash directly.",
+                            "New hires reach full capacity over " +
+                              model.rampMonths +
+                              " months. Capacity is compared with the reference cohort of 11.",
+                            "From " +
+                              months[model.lossFrom] +
+                              ", missing capacity relative to the reference reduces monthly receipts. Marketing and launch timing also affect receipts.",
+                            "Opening cash plus receipts less payments. Closing-month net movement is " +
                               delta(-now.burn) +
                               ".",
                           ][selected]
@@ -819,7 +849,7 @@ export default function Studio() {
                         <thead>
                           <tr>
                             {[
-                              "2026",
+                              String(year),
                               "Staff",
                               "Revenue",
                               "Costs",
@@ -875,7 +905,7 @@ export default function Studio() {
                   Find a <em>better path.</em>
                 </h1>
                 <p>
-                  Set your December targets. Every month must end with positive
+                  Set your {months[11]} targets. Every month must end with positive
                   cash.
                 </p>
                 <div className="desk">
@@ -951,6 +981,31 @@ export default function Studio() {
 
       {modal && (
         <Modal title={modal} close={() => show("")}>
+          {modal === "Business model settings" && (
+            <BusinessModel
+              value={ledger.assumptions ?? defaultAssumptions}
+              apply={(assumptions) => {
+                if (
+                  saved.length &&
+                  !confirm(
+                    "Changing the model recalculates all saved branches. Continue?",
+                  )
+                )
+                  return;
+                const { assumptions: previous, ...facts } = ledger;
+                const isDefault = Object.keys(defaultAssumptions).every(
+                  (k) =>
+                    assumptions[k as keyof typeof assumptions] ===
+                    defaultAssumptions[k as keyof typeof assumptions],
+                );
+                useCase.setState({
+                  ledger: isDefault ? facts : { ...facts, assumptions },
+                });
+                show("");
+                notify("Business model settings applied.");
+              }}
+            />
+          )}
           {modal === "How it works" && (
             <>
               <h3>01 &nbsp; Rewind</h3>
@@ -966,7 +1021,7 @@ export default function Studio() {
               </p>
               <h3>03 &nbsp; Challenge the result</h3>
               <p>
-                Check 1,000 paired futures, or set a December goal and search
+                Check 1,000 paired futures, or set a closing-month goal and search
                 for the smallest changes that meet it.
               </p>
               <button className="primary" onClick={() => go("Simulator")}>
@@ -980,28 +1035,30 @@ export default function Studio() {
               <p>
                 All amounts in lakh rupees (₹1L = ₹100,000). Opening cash +
                 revenue − expenses = closing cash. The NOVA example starts with
-                ₹240L and 14 staff. We assume 7 additional hires in March, then
-                11 in June. Historical expenses include offsets outside hiring.
+                ₹240L and 14 staff. The reference model adds 7 staff in {months[2]}, then
+                11 in {months[5]}. Historical expenses include offsets outside hiring.
               </p>
               <h3>02 &nbsp; Editable decisions</h3>
               <p>
-                Payroll saves ₹10L a month from June, less ₹10L × active hires /
-                11. New hires ramp up 25% per month. From September the penalty
-                slider reduces monthly revenue in proportion to missing
-                capacity.
+                Payroll changes from {months[5]} by the configured cohort payroll
+                scaled to active hires out of 11. New hires reach full capacity
+                over the configured ramp period. The penalty slider reduces
+                revenue from the configured month when capacity falls short of
+                the reference cohort.
               </p>
               <p>
-                Marketing replaces ₹5L per month from July. Each ₹1L change adds
-                ₹0.26L to August revenue, ₹0.52L to September and so on. August
-                launch needs 8+ June hires and costs ₹6L extra in August for
-                ₹1.5L more monthly revenue from August. October launch saves ₹6L
-                in August but loses ₹5L in September.
+                Marketing replaces ₹5L per month from {months[6]}. Each ₹1L change adds{" "}
+                {money(model.campaignYield)} to {months[7]} revenue, twice that to
+                {months[8]}, and so on. {months[7]} launch needs 8 or more {months[5]} hires
+                and costs {money(model.launchCost)} extra in {months[7]}. Launch
+                revenue effects remain fixed in this model.
               </p>
               <h3>03 &nbsp; Limits</h3>
               <p>
                 Simulation assumes receipts equal sales. Sales and costs cannot
-                go below zero. Imported ledgers use the same synthetic headcount
-                and decision assumptions. Results are conditional estimates.
+                go below zero. Change Business model settings in the simulator
+                to adjust supported assumptions. Calendar and decision bounds
+                remain fixed. Results are conditional estimates.
               </p>
               <p>
                 Trials use independent triangular shocks shared across both
@@ -1030,7 +1087,7 @@ export default function Studio() {
               }}
             >
               <p>
-                {describe(plan)} · {money(now.cash)} closing cash
+                {describe(plan, ledger.fiscalStart)} · {money(now.cash)} closing cash
               </p>
               <input
                 aria-label="Branch name"
@@ -1058,7 +1115,7 @@ export default function Studio() {
                   <button className="option" onClick={() => open(b.p)}>
                     <div>
                       <b>{b.title}</b>
-                      <small>{describe(b.p)}</small>
+                      <small>{describe(b.p, ledger.fiscalStart)}</small>
                     </div>
                     {money(simulate(b.p, ledger)[11].cash)}
                   </button>
@@ -1111,6 +1168,38 @@ export default function Studio() {
                   setRevisionUid(uid || "");
                 }}
               />
+              <details>
+                <summary>Remove local data from this device</summary>
+                <p>
+                  Export anything you want to keep first. This removes the local
+                  workspace, Lab and checkpoints in this browser. Cloud copies
+                  and Google sign-in remain separate. Sign out above before
+                  using a shared device.
+                </p>
+                <button
+                  className="ghost full"
+                  onClick={() => {
+                    if (
+                      !confirm(
+                        "Remove Butterfly's local workspace, Lab and checkpoints from this browser? This cannot be undone without an export.",
+                      )
+                    )
+                      return;
+                    clearingDevice.current = true;
+                    try {
+                      removeButterflyDeviceData(localStorage);
+                      window.location.reload();
+                    } catch {
+                      clearingDevice.current = false;
+                      notify(
+                        "Could not remove all local data. Check browser storage permissions.",
+                      );
+                    }
+                  }}
+                >
+                  Remove Butterfly data
+                </button>
+              </details>
             </>
           )}
           {modal === "Import data" && (

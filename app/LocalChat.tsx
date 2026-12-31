@@ -10,11 +10,13 @@ export default function LocalChat({
   summary,
   opening,
   closing,
+  closingMonth = "December",
 }: {
   facts: string;
   summary: string;
   opening: number;
   closing: number;
+  closingMonth?: string;
 }) {
   const [turns, set] = useState<string[]>([]),
     [q, ask] = useState(""),
@@ -35,13 +37,13 @@ export default function LocalChat({
     const answer =
       "Calculated · Opening cash " +
       money(opening) +
-      " · December cash " +
+      " · " + closingMonth + " cash " +
       money(closing) +
       ". " +
       (Math.abs(difference) < 0.0000001
         ? "The balances are equal."
         : difference > 0
-          ? "December cash is higher."
+          ? closingMonth + " cash is higher."
           : "Opening cash is higher.") +
       " Change " +
       delta(difference) +

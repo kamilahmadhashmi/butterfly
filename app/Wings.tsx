@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Pause, Play } from "lucide-react";
 const Flight = dynamic(() => import("./Flight"), { ssr: false });
 // Cubic outlines with an asymmetric fold on the hindwing. Each rib is sampled in 3D.
-export function wingData() {
+function createWingData() {
   let seed = 7;
   const rnd = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -112,10 +112,15 @@ export function wingData() {
   }
   return { coords, colors, sizes };
 }
+let cached: ReturnType<typeof createWingData> | undefined;
+export function wingData() {
+  return cached ??= createWingData();
+}
 export default function Wings() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [on, set] = useState(false),
     [live, ready] = useState(false),
+    [visible, show] = useState(true),
     [fail, setFail] = useState(false);
   useEffect(() => {
     const canvas = ref.current!,
@@ -147,6 +152,22 @@ export default function Wings() {
     mq.addEventListener("change", reduce);
     return () => mq.removeEventListener("change", reduce);
   }, []);
+  useEffect(() => {
+    const canvas = ref.current!;
+    let intersects = true;
+    const update = () => {
+      const active = intersects && !document.hidden;
+      show(active);
+      if (!active) ready(false);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      intersects = entry.isIntersecting;
+      update();
+    });
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", update);
+    return () => {observer.disconnect(); document.removeEventListener("visibilitychange", update);};
+  }, []);
   return (
     <div className="wings">
       <div className="halo" />
@@ -157,9 +178,9 @@ export default function Wings() {
           width="1440"
           height="880"
           ref={ref}
-          style={{ opacity: live && !fail && on ? 0 : 1 }}
+          style={{ opacity: live && !fail && on && visible ? 0 : 1 }}
         />
-        {on && !fail && <Flight ready={ready} fail={() => setFail(true)} />}
+        {on && visible && !fail && <Flight ready={ready} fail={() => setFail(true)} />}
       </div>
       {!fail && (
         <button

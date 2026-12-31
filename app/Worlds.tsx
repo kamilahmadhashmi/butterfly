@@ -18,10 +18,13 @@ const Cinema = dynamic(() => import("./Cinema"), {
   loading: () => <p role="status">Preparing replay…</p>,
 });
 import Operations from "./Operations";
+import Calibration from "./Calibration";
 import Versions from "./Versions";
 import LocalChat from "./LocalChat";
+import NovaChat from "./NovaChat";
 import { CompareAll, HistoryRisk, ReviewLedger } from "./Frontier";
 import { scoreboard, replayRisk } from "../lib/frontier";
+import { fiscalPeriods, fiscalName } from "../lib/calendar";
 function Counter({ value }: { value: string }) {
   const [display, put] = useState(value),
     last = useRef(value);
@@ -48,8 +51,8 @@ function Counter({ value }: { value: string }) {
   }, [value]);
   return <strong aria-label={value}>{display}</strong>;
 }
-import { backtest, reconstruct, compare } from "../lib/worlds";
-function Fan({ bands, trails }: { bands: number[][]; trails: number[][] }) {
+import { reconstruct, compare } from "../lib/worlds";
+function Fan({ bands, trails, months }: { bands: number[][]; trails: number[][]; months: string[] }) {
   const lo = Math.min(0, ...bands.flat(), ...trails.flat()),
     hi = Math.max(1, ...bands.flat(), ...trails.flat());
   const y = (v: number) => 185 - (164 * (v - lo)) / (hi - lo);
@@ -112,7 +115,6 @@ function Fan({ bands, trails }: { bands: number[][]; trails: number[][] }) {
   );
 }
 import {
-  months,
   money,
   delta,
   describe,
@@ -255,6 +257,8 @@ export default function Worlds({
   const { ledger: l, branches } = x,
     b = branches[idx],
     p = b.p;
+  const months = fiscalPeriods(l);
+  const closingMonth = fiscalName(l,11);
   const paths = useMemo(() => branches.map((a) => run(l, a.p)), [branches, l]),
     path = paths[idx],
     r = path[m],
@@ -275,7 +279,7 @@ export default function Worlds({
     const next = { ...p, ...patch };
     if (next.launch === 7 && (next.start !== 5 || next.hires < 8)) {
       next.launch = 8;
-      say("August launch requires eight June hires. Moved to September.");
+      say(months[7] + " launch requires eight " + months[5] + " hires. Moved to " + months[8] + ".");
     }
     store({
       ...x,
@@ -318,7 +322,6 @@ export default function Worlds({
     }
     return false;
   }
-  const test = backtest(l);
   const analysis = useMemo(
     () =>
       tab === 2 || tab === 4
@@ -351,7 +354,7 @@ export default function Worlds({
     ["Closing", end.cash],
   ] as const;
   const metrics = [
-    ["December cash", money(end.cash)],
+    [closingMonth + " cash", money(end.cash)],
     ["vs. history", delta(diff)],
     ["Customers", end.users.toFixed(1)],
     ["Net burn", money(end.burn)],
@@ -460,7 +463,7 @@ export default function Worlds({
           ". Severity is assumed at " +
           p.severity +
           "%. Test alternatives before relying on this result.",
-        "Returning to eleven June hires changes December cash by " +
+        "Returning to eleven " + months[5] + " hires changes " + closingMonth + " cash by " +
           delta(run(l, { ...p, hires: 11, start: 5 })[11].cash - end.cash) +
           " including payroll and modeled delivery impact.",
         "Opening " +
@@ -517,13 +520,13 @@ export default function Worlds({
           .slice(1)
           .some((s) => line.toLowerCase().includes(s.toLowerCase()))
       ) {
-        const q = propose(line, p);
+        const q = propose(line, p, l.fiscalStart);
         offer(q);
         a =
           summary(q) +
           " → " +
           money(run(l, q)[11].cash) +
-          " in December. Verify the proposed values before branching.";
+          " in " + closingMonth + ". Verify the proposed values before branching.";
       } else if (
         /resilien|safest|best branch|compare (all )?branches/i.test(line)
       ) {
@@ -534,7 +537,7 @@ export default function Worlds({
           money(best.low) +
           " in " +
           months[best.month] +
-          ". December cash is " +
+          ". " + closingMonth + " cash is " +
           money(best.cash) +
           " with " +
           money(best.debt) +
@@ -549,7 +552,7 @@ export default function Worlds({
           saved = sum(l.cost) - total("cost"),
           funds = total("funding");
         a =
-          "December cash change versus the ledger: " +
+          closingMonth + " cash change versus the ledger: " +
           money(receipts + saved + funds) +
           ". Add the change in receipts (" +
           money(receipts) +
@@ -562,7 +565,7 @@ export default function Worlds({
         const risk = replayRisk(l, p, x.seed);
         a =
           risk.safe +
-          " of 500 paired ledger trials stayed positive. December cash ranged from " +
+          " of 500 paired ledger trials stayed positive. " + closingMonth + " cash ranged from " +
           money(risk.low) +
           " at P10 to " +
           money(risk.high) +
@@ -583,7 +586,7 @@ export default function Worlds({
           ". Test the assumed customer response by changing elasticity.";
       } else if (/hire|payroll|staff/i.test(line))
         a =
-          "With the historical hiring schedule and other controls held fixed, December cash would be " +
+          "With the historical hiring schedule and other controls held fixed, " + closingMonth + " cash would be " +
           money(run(l, { ...p, hires: 11, start: 5 })[11].cash) +
           ". Your branch ends at " +
           money(end.cash) +
@@ -612,8 +615,8 @@ export default function Worlds({
           (end.cash <= 0
             ? "Cash is depleted."
             : end.burn > 0
-              ? (end.cash / end.burn).toFixed(1) + " months at December burn."
-              : "No net December burn.");
+              ? (end.cash / end.burn).toFixed(1) + " months at " + closingMonth + " burn."
+              : "No net " + closingMonth + " burn.");
       else
         a =
           "Try asking about hiring, cash, churn or risk, or propose a change.";
@@ -1068,7 +1071,7 @@ export default function Worlds({
                   {l.label}
                 </h3>
                 <p>{summary(p)}</p>
-                {tab === 2 && <Stress {...{ p, change }} />}
+                {tab === 2 && <Stress {...{ p, change, l }} />}
                 <HistoryRisk l={l} p={p} seed={x.seed} />
                 {tab === 4 && (
                   <Evidence
@@ -1106,10 +1109,10 @@ export default function Worlds({
                   additional disruptions.
                 </p>
                 <p>
-                  December P5 {money(analysis.low)} · Median{" "}
+                  {closingMonth} P5 {money(analysis.low)} · Median{" "}
                   {money(analysis.median)} · P95 {money(analysis.high)}
                 </p>
-                <Fan {...analysis} />
+                <Fan {...analysis} months={months} />
                 <h3>Which decision holds up?</h3>
                 <p>
                   Six equally weighted environments, including no shock. Each
@@ -1196,13 +1199,7 @@ export default function Worlds({
                       {money(p.loss)}. Baseline replay uses reported income and
                       expenses directly. It does not estimate causal validity.
                     </p>
-                    <p>
-                      Baseline check · A {test.window}-month trailing average of
-                      net cash flow minimized July–September mean absolute error
-                      ({money(test.fit)}). October–December one-step error
-                      averaged {money(test.holdout)}. This diagnostic tests
-                      predictability, not intervention effects.
-                    </p>
+                    <Calibration ledger={l} />
                     <div className="table">
                       <table>
                         <thead>
@@ -1252,6 +1249,7 @@ export default function Worlds({
                 <LocalChat
                   opening={l.opening}
                   closing={end.cash}
+                  closingMonth={closingMonth}
                   summary={
                     "Opening cash " +
                     money(l.opening) +
@@ -1261,7 +1259,7 @@ export default function Worlds({
                     money(total("cost")) +
                     ", funding " +
                     money(total("funding")) +
-                    ". December cash " +
+                    ". " + closingMonth + " cash " +
                     money(end.cash) +
                     " versus " +
                     money(history[11].cash) +
@@ -1292,6 +1290,26 @@ export default function Worlds({
                       typeof v === "number" ? Math.round(v * 100) / 100 : v,
                   )}
                 />
+                {process.env.NEXT_PUBLIC_OWNER_AI === "yes" && (
+                  <NovaChat
+                    key={JSON.stringify([
+                      l.opening,
+                      l.income,
+                      l.cost,
+                      l.assumptions,
+                      p,
+                    ])}
+                    ledger={l}
+                    lab={p}
+                    plan={{
+                      hires: p.hires,
+                      start: p.start,
+                      budget: p.budget,
+                      launch: p.launch,
+                      loss: p.loss,
+                    }}
+                  />
+                )}
                 <details>
                   <summary>Challenge my assumptions</summary>
                   <p>Rule-based review of {b.name}</p>
@@ -1484,7 +1502,15 @@ export default function Worlds({
             <div hidden={tab !== 5}>
               <Studio data={x} restore={restore} />
             </div>
-            {tab === 6 && <Operations l={l} p={p} seed={x.seed} />}
+            {tab === 6 && (
+              <Operations
+                l={l}
+                p={p}
+                seed={x.seed}
+                projection={x.projection}
+                saveProjection={(projection) => store({ ...x, projection })}
+              />
+            )}
             {tab === 7 && <Goals {...{ l, p, fork }} />}
           </div>
           <p role="status">{msg}</p>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Ledger } from "./engine";
 import { run, type Policy } from "./worlds";
+import { runMonths } from "./monthly-engine";
 const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 export const settings = z.object({
   domain: z.enum(["Distribution", "Software", "Services"]),
@@ -53,9 +54,14 @@ export function impact(treatment: number[], control: number[], at: number) {
   const gap = treatment.map((v, i) => v - control[i]);
   const split = Math.floor(at / 2);
   const before = mean(gap.slice(0, at));
+  const center = (at - 1) / 2;
+  const pretrend =
+    gap.slice(0, at).reduce((s, v, i) => s + (i - center) * (v - before), 0) /
+    gap.slice(0, at).reduce((s, _, i) => s + (i - center) ** 2, 0);
   return {
     estimate: mean(gap.slice(at)) - before,
     placebo: mean(gap.slice(split, at)) - mean(gap.slice(0, split)),
+    pretrend,
   };
 }
 export function project(l: Ledger, p: Policy, s: Settings, seed: number) {
@@ -78,13 +84,12 @@ export function project(l: Ledger, p: Policy, s: Settings, seed: number) {
   for (let i = 0; i < 300; i++) {
     let debt = anchor.outstanding;
     const receipts = anchor.dueAfterYear.slice();
-    let cash = anchor.cash,
-      stock = volume * 0.5,
+    let stock = volume * 0.5,
       backlog = 0,
       fulfilled = 0,
       lost = 0,
-      safe = cash > 0;
-    for (let j = 0; j < s.months; j++) {
+      safe = anchor.cash > 0;
+    const timeline = runMonths(anchor.cash, s.months, (j) => {
       const mag = Math.sqrt(-2 * Math.log(rand())),
         angle = 2 * Math.PI * rand();
       const demand = mag * Math.cos(angle),
@@ -116,17 +121,22 @@ export function project(l: Ledger, p: Policy, s: Settings, seed: number) {
       fulfilled += shipped;
       const principal = Math.min(debt, p.loan / p.term);
       receipts[j + p.lag] = (receipts[j + p.lag] || 0) + shipped;
-      cash +=
-        (receipts[j] || 0) -
-        shipped * (1 - s.margin / 100) -
-        fixed -
-        (s.hires * 10) / 11 -
-        principal -
+      const costs =
+        shipped * (1 - s.margin / 100) +
+        fixed +
+        (s.hires * 10) / 11 +
         (debt * p.apr) / 1200;
+      const collected = receipts[j] || 0;
       debt = Math.max(0, debt - principal);
-      if (cash <= 0) safe = false;
-      results[j].push(cash);
-    }
+      return {
+        posting: { receipts: collected, costs, borrowed: 0, principal },
+        details: {},
+      };
+    });
+    timeline.forEach((r, j) => {
+      if (r.cash <= 0) safe = false;
+      results[j].push(r.cash);
+    });
     if (safe) survived++;
     paths.push({ fulfilled, lost, backlog });
   }

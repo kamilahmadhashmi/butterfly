@@ -1,4 +1,5 @@
 import { Tradeoffs } from "./Frontier";
+import { fiscalPeriods, fiscalName } from "../lib/calendar";
 import { useState, useMemo, useEffect } from "react";
 import {
   months,
@@ -100,7 +101,7 @@ export function Drivers({ p, change, l, fork }: Props) {
       ))}
       <h3>Fragility map</h3>
       <p>
-        December cash change from {money(end.cash)}, varying one input at a
+        {fiscalName(l,11)} cash change from {money(end.cash)}, varying one input at a
         time. Select a row to fork the test. The first nonpositive month is
         shown where applicable.
       </p>
@@ -123,7 +124,8 @@ export function Drivers({ p, change, l, fork }: Props) {
     </>
   );
 }
-export function Stress({ p, change }: Pick<Props, "p" | "change">) {
+export function Stress({ p, change, l }: Pick<Props, "p" | "change" | "l">) {
+  const months = fiscalPeriods(l);
   function event(index: number, patch: Partial<Policy["events"][number]>) {
     change({
       events: p.events.map((v, i) => (i === index ? { ...v, ...patch } : v)),
@@ -252,6 +254,7 @@ export function Stress({ p, change }: Pick<Props, "p" | "change">) {
   );
 }
 export function Goals({ l, p, fork }: Omit<Props, "change">) {
+  const closingMonth = fiscalName(l,11);
   const [target, set] = useState(30),
     [staff, hire] = useState(14),
     [floor, bound] = useState(0);
@@ -270,9 +273,9 @@ export function Goals({ l, p, fork }: Omit<Props, "change">) {
       </p>
       <div className="op-controls">
         {[
-          ["December cash", target, set],
+          [closingMonth + " cash", target, set],
           ["Minimum staff", staff, hire],
-          ["December receipts", floor, bound],
+          [closingMonth + " receipts", floor, bound],
         ].map(([label, value, fn]) => (
           <label key={String(label)}>
             {String(label)}
@@ -319,6 +322,7 @@ export function Evidence({
   source: (value: string) => void;
   restore: (v: Experiment) => boolean;
 }) {
+  const months = fiscalPeriods(x.ledger);
   const [hash, set] = useState(""),
     [message, say] = useState("");
   useEffect(() => {
@@ -374,7 +378,30 @@ export function Evidence({
   return (
     <>
       <h3>Evidence & reproducibility</h3>
-      <h4>December cash bridge</h4>
+      {x.ledger.provenance && (
+        <section>
+          <h4>Ledger sources</h4>
+          <p>
+            {x.ledger.provenance.name}
+            {x.ledger.provenance.sheet
+              ? " · Sheet " + x.ledger.provenance.sheet
+              : ""}
+            . Locations refer to extracted text and columns.
+          </p>
+          {x.ledger.provenance.months.map((ref, i) => (
+            <p key={i}>
+              {months[i]} · Receipts{" "}
+              {ref.income.page ? "page " + ref.income.page + ", " : ""}line{" "}
+              {ref.income.line}, column {ref.income.column}
+              {ref.income.edited ? " (edited)" : ""} · Costs{" "}
+              {ref.cost.page ? "page " + ref.cost.page + ", " : ""}line{" "}
+              {ref.cost.line}, column {ref.cost.column}
+              {ref.cost.edited ? " (edited)" : ""}
+            </p>
+          ))}
+        </section>
+      )}
+      <h4>{fiscalName(x.ledger,11)} cash bridge</h4>
       <p>
         Each line adds one group of changes to history. Interactions are
         attributed to the later group, so changing order can change individual

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { months, money, type Ledger } from "../lib/engine";
+import { money, type Ledger } from "../lib/engine";
+import { fiscalPeriods, fiscalName } from "../lib/calendar";
 import { type Policy, type Experiment } from "../lib/worlds";
 import { frontier, scoreboard, replayRisk } from "../lib/frontier";
 
@@ -18,6 +19,7 @@ export function Tradeoffs({
   floor: number;
   fork: (q: Policy, n: string) => void;
 }) {
+  const months = fiscalPeriods(l);
   const { best, qualified, checked, keys } = useMemo(
     () => frontier(l, p, target, staff, floor),
     [l, p, target, staff, floor],
@@ -46,8 +48,8 @@ export function Tradeoffs({
         {qualified} of {checked} qualify · {best.length} efficient plans
       </b>
       <p>
-        Each plan below is unbeaten on the combination of higher December cash,
-        higher December receipts and fewer changes. This is a sample of possible
+        Each plan below is unbeaten on the combination of higher {fiscalName(l,11)} cash,
+        higher {fiscalName(l,11)} receipts and fewer changes. This is a sample of possible
         decisions.
       </p>
       {best.map((v, i) => (
@@ -104,13 +106,13 @@ export function HistoryRisk({
       <h3>Stress from your ledger</h3>
       <strong>{v.safe} / 500 paths stay above zero</strong>
       <p>
-        December cash · P10 {money(v.low)} · Median {money(v.median)} · P90{" "}
+        {fiscalName(l,11)} cash · P10 {money(v.low)} · Median {money(v.median)} · P90{" "}
         {money(v.high)}
       </p>
       <details>
         <summary>How the ledger shapes this test</summary>
         <p>
-          January stays fixed. For each later month we draw one of eleven
+          {fiscalName(l,0)} stays fixed. For each later month we draw one of eleven
           historical pairs of revenue and cost changes, subtract the average
           changes and add the deviations to that month’s ledger, with a floor of
           zero. Then we rerun this branch. Seed {seed}. The pairs preserve
@@ -131,6 +133,7 @@ export function CompareAll({
   idx: number;
   choose: (i: number) => void;
 }) {
+  const months = fiscalPeriods(x.ledger);
   const [sort, set] = useState<"cash" | "low" | "receipts">("low");
   const rows = useMemo(
     () => scoreboard(x).sort((a, b) => b[sort] - a[sort]),
@@ -150,12 +153,12 @@ export function CompareAll({
           onChange={(e) => set(e.target.value as typeof sort)}
         >
           <option value="low">Lowest monthly balance</option>
-          <option value="cash">December cash</option>
-          <option value="receipts">December receipts</option>
+          <option value="cash">{fiscalName(x.ledger,11)} cash</option>
+          <option value="receipts">{fiscalName(x.ledger,11)} receipts</option>
         </select>
       </label>
       <p>
-        January → December · Cash on a shared scale. The dashed line marks zero.
+        {fiscalName(x.ledger,0)} → {fiscalName(x.ledger,11)} · Cash on a shared scale. The dashed line marks zero.
         Check debt before choosing a higher balance.
       </p>
       {rows.map((r) => (
@@ -186,10 +189,10 @@ export function CompareAll({
             />
           </svg>
           <strong>
-            Low {money(r.low)} in {months[r.month]} · December {money(r.cash)}
+            Low {money(r.low)} in {months[r.month]} · {fiscalName(x.ledger,11)} {money(r.cash)}
           </strong>
           <p>
-            December receipts {money(r.receipts)} · Outstanding loan{" "}
+            {fiscalName(x.ledger,11)} receipts {money(r.receipts)} · Outstanding loan{" "}
             {money(r.debt)}
           </p>
         </div>
@@ -206,6 +209,7 @@ export function ReviewLedger({
   draft: Ledger;
   apply: (l: Ledger) => void;
 }) {
+  const months = fiscalPeriods(draft);
   const [error, warn] = useState("");
   return (
     <form
@@ -216,6 +220,7 @@ export function ReviewLedger({
         const f = new FormData(e.currentTarget);
         const read = (name: string) => Number(f.get(name));
         const v = ledgerSchema.safeParse({
+          ...draft,
           label: String(f.get("label")).trim(),
           opening: read("opening"),
           income: months.map((m) => read(m + " income")),

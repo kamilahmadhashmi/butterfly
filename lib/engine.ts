@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fiscalMonth, fiscalPeriods } from "./calendar";
 export const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(
   " ",
 );
@@ -34,12 +35,51 @@ export const base: Plan = {
   loss: 3,
 };
 export const cancel = { ...base, hires: 0 };
+export const assumptionSchema = z
+  .object({
+    rampMonths: z.number().int().min(1).max(12),
+    cohortPayroll: z.number().min(0).max(10000),
+    campaignYield: z.number().min(0).max(20),
+    launchCost: z.number().min(0).max(10000),
+    lossFrom: z.number().int().min(0).max(11),
+  })
+  .strict();
+export type BusinessAssumptions = z.infer<typeof assumptionSchema>;
+const sourceCell = z
+  .object({
+    line: z.number().int().min(1).max(1000),
+    column: z.number().int().min(1).max(1000),
+    page: z.number().int().min(1).max(2000).optional(),
+    edited: z.boolean().optional(),
+  })
+  .strict();
+export const provenanceSchema = z
+  .object({
+    kind: z.enum(["text", "csv", "xlsx", "pdf", "image"]),
+    name: z.string().min(1).max(120),
+    sheet: z.number().int().min(1).max(300).optional(),
+    months: z
+      .array(z.object({ income: sourceCell, cost: sourceCell }).strict())
+      .length(12),
+  })
+  .strict();
+export const defaultAssumptions: BusinessAssumptions = {
+  rampMonths: 4,
+  cohortPayroll: 10,
+  campaignYield: 0.26,
+  launchCost: 6,
+  lossFrom: 8,
+};
 export const ledgerSchema = z
   .object({
     label: z.string().min(1).max(60),
     opening: z.number().positive().max(1e6),
     income: z.array(z.number().min(0).max(1e6)).length(12),
     cost: z.array(z.number().min(0).max(1e6)).length(12),
+    year: z.number().int().min(1900).max(2099).optional(),
+    fiscalStart: z.number().int().min(1).max(12).optional(),
+    assumptions: assumptionSchema.optional(),
+    provenance: provenanceSchema.optional(),
   })
   .strict();
 export type Ledger = z.infer<typeof ledgerSchema>;
@@ -68,19 +108,29 @@ export function simulate(
   extraCapacity = 0,
   extraFrom = 12,
 ) {
+  const model = l.assumptions ?? defaultAssumptions;
   let cash = paise(l.opening);
   return months.map((month, i) => {
     const hired = i >= p.start ? p.hires : 0;
     const capacity = Math.min(
       1,
-      (hired / 11) * Math.min(1, (i - p.start + 1) / 4) +
+      (hired / 11) * Math.min(1, (i - p.start + 1) / model.rampMonths) +
         (i >= extraFrom ? extraCapacity : 0),
     );
-    const payroll = i < 5 ? 0 : 10 - (hired * 10) / 11;
+    const payroll =
+      i < 5 ? 0 : model.cohortPayroll - (hired * model.cohortPayroll) / 11;
     const campaign = i < 6 ? 0 : 5 - p.budget;
-    const release = i === 7 ? (8 - p.launch) * 6 : 0;
-    const demand = i >= 7 ? (p.budget - 5) * 0.26 * (i - 6) * efficiency : 0;
-    const gap = i >= 8 ? p.loss * (1 - capacity) * productivity : 0;
+    const release = i === 7 ? (8 - p.launch) * model.launchCost : 0;
+    const demand =
+      i >= 7 ? (p.budget - 5) * model.campaignYield * (i - 6) * efficiency : 0;
+    const referenceCapacity = Math.min(
+      1,
+      Math.max(0, (i - 4) / model.rampMonths),
+    );
+    const gap =
+      i >= model.lossFrom
+        ? p.loss * Math.max(0, referenceCapacity - capacity) * productivity
+        : 0;
     const timing =
       p.launch === 7 && i >= 7 ? 1.5 : p.launch === 9 && i === 8 ? -5 : 0;
     const income = Math.max(
@@ -92,7 +142,7 @@ export function simulate(
     const costs = Math.max(0, paise(l.cost[i] - payroll - campaign + release));
     cash += income - costs;
     return {
-      month,
+      month: fiscalMonth(l.year ?? 2026, l.fiscalStart ?? 1, i).label,
       cash: cash / scale,
       income: income / scale,
       cost: costs / scale,
@@ -191,10 +241,12 @@ export function trials(p: Plan, l = nova, seed = 42) {
   });
   return { alive, better, bands, traces };
 }
-export const describe = (p: Plan) =>
-  (p.hires ? p.hires + " hires in " + months[p.start] : "Hiring freeze") +
+export const describe = (p: Plan, fiscalStart = 1) =>
+  (p.hires
+    ? p.hires + " hires in " + fiscalPeriods({ fiscalStart })[p.start]
+    : "Hiring freeze") +
   " · " +
   money(p.budget) +
   " marketing · " +
-  months[p.launch] +
+  fiscalPeriods({ fiscalStart })[p.launch] +
   " launch";

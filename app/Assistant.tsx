@@ -1,4 +1,5 @@
 import { interpret } from "../lib/decisions";
+import { fiscalName } from "../lib/calendar";
 import { account } from "../lib/cloud";
 import NovaChat from "./NovaChat";
 import { useState, useRef, useEffect } from "react";
@@ -123,7 +124,7 @@ export default function Assistant({
         data.provider +
           " draft · " +
           data.explanation +
-          "\n\nCalculated for December · Cash " +
+          "\n\nCalculated for " + fiscalName(ledger,11) + " · Cash " +
           money(outcome.cash) +
           " · Net burn " +
           money(outcome.burn) +
@@ -145,8 +146,8 @@ export default function Assistant({
     <>
       <h3>Calculated comparison</h3>
       <p>
-        {describe(plan)}. December closing cash is {money(a.cash)} (
-        {delta(a.cash - b.cash)} vs. history). December revenue changes by{" "}
+        {describe(plan,ledger.fiscalStart)}. {fiscalName(ledger,11)} closing cash is {money(a.cash)} (
+        {delta(a.cash - b.cash)} vs. history). {fiscalName(ledger,11)} revenue changes by{" "}
         {delta(a.income - b.income)} and costs by {delta(a.cost - b.cost)}.
       </p>
       <h3>Explore a decision</h3>

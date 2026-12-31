@@ -5,8 +5,10 @@ import {
   possible,
   describe,
   ledgerSchema,
+  defaultAssumptions,
 } from "../../../lib/engine";
 import { verifiedOwner } from "../../../lib/owner";
+import { policy as labPolicy, run as runLab } from "../../../lib/worlds";
 import { z } from "zod";
 const topics = {
   tradeoff: "Explain the dominant trade-off relative to the historical path.",
@@ -44,9 +46,21 @@ const documentChat = chat
   .extend({
     topic: z.literal("document"),
     consent: z.literal("reviewed-nonconfidential-figures"),
-    figures: ledgerSchema.omit({ label: true }).strict(),
+    figures: ledgerSchema
+      .omit({ label: true, provenance: true, year: true })
+      .strict(),
   })
   .strict();
+const labChat = documentChat
+  .extend({
+    topic: z.literal("lab"),
+    policy: labPolicy,
+  })
+  .refine(({ plan, policy }) =>
+    Object.entries(plan).every(
+      ([key, value]) => policy[key as keyof typeof plan] === value,
+    ),
+  );
 let last = 0;
 function issue(message: string, status = 503) {
   return Response.json(
@@ -84,7 +98,7 @@ export async function POST(req: Request) {
   const bytes = Number(req.headers.get("content-length"));
   if (!Number.isInteger(bytes) || bytes <= 0 || bytes > 90000) return fail(413);
   const parsed = z
-    .union([input, chat, documentChat])
+    .union([input, chat, documentChat, labChat])
     .safeParse(await req.json().catch(() => null));
   if (!parsed.success)
     return issue("Check the plan, reviewed figures and consent.", 400);
@@ -104,14 +118,16 @@ export async function POST(req: Request) {
   };
   const prompt = [
     "Explain a fictional software startup simulation, NOVA, through December only. Values are INR lakh. New hires reach capacity over four months. Reduced hiring saves payroll but may limit revenue from September. Marketing costs money from July and affects demand with a lag. Positive net burn means spending exceeds receipts. Positive closing cash does not establish financial stability or future survival. Ground each sentence in the simulation. Do not give financial advice or promise outcomes.",
-    topic === "conversation" || topic === "document"
+    topic === "conversation" || topic === "document" || topic === "lab"
       ? "Discuss the user's question about NOVA."
       : topics[topic],
     "Write two or three short sentences. Use conditional language. End with one assumption to test. Under eighty words, plain text only. No digits, currency symbols, Markdown, guarantees, or claims of stability.",
     JSON.stringify({ historical: scenario(base), alternative: scenario(plan) }),
   ].join("\n");
   const conversation =
-    parsed.data.topic === "conversation" || parsed.data.topic === "document"
+    parsed.data.topic === "conversation" ||
+    parsed.data.topic === "document" ||
+    parsed.data.topic === "lab"
       ? parsed.data
       : null;
   const contents = conversation
@@ -124,41 +140,64 @@ export async function POST(req: Request) {
       ]
     : [{ parts: [{ text: prompt }] }];
   const instructions =
-    conversation?.topic === "document"
+    conversation?.topic === "lab"
       ? (() => {
-          const ledger = { label: "Imported", ...conversation.figures };
-          function summary(q: typeof plan) {
-            const rows = simulate(q, ledger);
-            return {
-              months: rows.map(({ month, income, cost, cash }) => ({
-                month,
-                income,
-                cost,
-                cash,
-              })),
-              totalReceipts: rows.reduce((s, r) => s + r.income, 0),
-              totalCosts: rows.reduce((s, r) => s + r.cost, 0),
-              lowestCash: Math.min(...rows.map((r) => r.cash)),
-            };
-          }
+          const ledger = { label: "Reviewed figures", ...conversation.figures };
+          const rows = runLab(ledger, conversation.policy).map((r) => ({
+            month: r.month,
+            income: r.income,
+            cost: r.cost,
+            cash: r.cash,
+            outstanding: r.outstanding,
+            receivable: r.receivable,
+          }));
           return (
-            "Analyze only these reviewed monthly ledger figures in INR lakh. You cannot see the original document. Use the ledger by default. The selected simulation applies hypothetical startup hiring, campaign and launch assumptions. Distinguish its results from reported figures. Answer briefly in plain text. Never infer company identity, give financial advice or invent missing facts. Show arithmetic when asked. " +
+            "Analyze this hypothetical Lab branch using only the reviewed figures, policy and calculated rows below. Units INR lakh. Distinguish observed figures from assumptions. Do not infer causality, give financial advice or promise outcomes. Cite months and fields used, identify missing information and suggest one sensitivity test. Answer in plain text. " +
             JSON.stringify({
               opening: ledger.opening,
-              ledger: summary(base),
-              selected: summary(plan),
-              assumptions: describe(plan),
+              reported: { income: ledger.income, cost: ledger.cost },
+              businessModel: ledger.assumptions ?? defaultAssumptions,
+              policy: conversation.policy,
+              calculated: rows,
             })
           );
         })()
-      : conversation
-        ? "You are Butterfly's analyst for fictional NOVA. Answer the question in context, using only the data below for numerical claims. Units INR lakh. Distinguish assumptions and simulated results. Positive burn means costs exceed receipts. Do not claim causality or guarantee survival. Explain unknowns. Give a concise plain text answer. " +
-          JSON.stringify({
-            historical: simulate(base),
-            selected: simulate(plan),
-            plan,
-          })
-        : "";
+      : conversation?.topic === "document"
+        ? (() => {
+            const ledger = { label: "Imported", ...conversation.figures };
+            function summary(q: typeof plan) {
+              const rows = simulate(q, ledger);
+              return {
+                months: rows.map(({ month, income, cost, cash }) => ({
+                  month,
+                  income,
+                  cost,
+                  cash,
+                })),
+                totalReceipts: rows.reduce((s, r) => s + r.income, 0),
+                totalCosts: rows.reduce((s, r) => s + r.cost, 0),
+                lowestCash: Math.min(...rows.map((r) => r.cash)),
+              };
+            }
+            return (
+              "Analyze only these reviewed monthly ledger figures in INR lakh. You cannot see the original document. Use the ledger by default. The selected simulation applies hypothetical startup hiring, campaign and launch assumptions. Distinguish its results from reported figures. Answer briefly in plain text. Never infer company identity, give financial advice or invent missing facts. Show arithmetic when asked. " +
+              JSON.stringify({
+                opening: ledger.opening,
+                ledger: summary(base),
+                selected: summary(plan),
+                assumptions: describe(plan),
+                businessModel: ledger.assumptions ?? defaultAssumptions,
+              })
+            );
+          })()
+        : conversation
+          ? "You are Butterfly's analyst for fictional NOVA. Answer the question in context, using only the data below for numerical claims. Units INR lakh. Distinguish assumptions and simulated results. Positive burn means costs exceed receipts. Do not claim causality or guarantee survival. Explain unknowns. Give a concise plain text answer. " +
+            JSON.stringify({
+              historical: simulate(base),
+              selected: simulate(plan),
+              plan,
+            })
+          : "";
   try {
     const r = await fetch(
       google

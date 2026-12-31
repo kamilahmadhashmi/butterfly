@@ -66,7 +66,7 @@ export default function Studio({
             !confirm(
               "Give " +
                 editor +
-                " read and editing access to every branch and the full ledger? No message will be sent.",
+                " read and editing access to every branch, the full ledger and projection evidence notes? No message will be sent.",
             ))
         )
           return;
@@ -161,7 +161,7 @@ export default function Studio({
         (!base ||
           base !== live.revision ||
           !confirm(
-            "Publish the complete current Lab ledger and all branches to this studio?",
+            "Publish the complete current Lab ledger, branches and projection evidence notes to this studio?",
           ))
       )
         return;

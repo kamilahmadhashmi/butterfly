@@ -4,7 +4,18 @@ const full =
   "January February March April May June July August September October November December".split(
     " ",
   );
-function date(s: string) {
+export function tableMonth(s: string) {
+  const dayFirst = s
+    .trim()
+    .match(/^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])\/((?:19|20)\d{2})$/);
+  if (dayFirst) {
+    const d = +dayFirst[1],
+      m = +dayFirst[2],
+      y = +dayFirst[3];
+    if (new Date(Date.UTC(y, m - 1, d)).getUTCMonth() !== m - 1)
+      throw Error("Invalid calendar date.");
+    return m - 1;
+  }
   const iso = s
     .trim()
     .match(
@@ -32,6 +43,7 @@ function date(s: string) {
       (i === 8 && key === "sept"),
   );
 }
+const date = tableMonth;
 function metric(s: string) {
   const key = s
     .toLowerCase()
@@ -69,7 +81,9 @@ function amount(v: string) {
     );
   return Number(n.replaceAll(",", ""));
 }
-export function extractTable(raw: string, scale = 1) {
+export function extractTable(raw: string, scale = 1, fiscalStart = 1) {
+  if (!Number.isInteger(fiscalStart) || fiscalStart < 1 || fiscalStart > 12)
+    throw Error("Choose a fiscal start month.");
   const units = [
     [/\bcrores?\b/i, 100],
     [/\brupees?\b/i, 0.00001],
@@ -80,11 +94,54 @@ export function extractTable(raw: string, scale = 1) {
     throw Error(
       "Choose the source unit that matches the table. Separate mixed units first.",
     );
-  const lines = raw
+  const rawLines = raw
     .replaceAll("\u00a0", " ")
     .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .filter((s) => s.trim());
+    .split(/\r?\n/);
+  const normalized = [...rawLines];
+  const merged = new Map<number, { line: number; column: number }[]>();
+  // OCR sometimes places each cell on its own line. Preserve source locations
+  // and accept only unambiguous numeric cells.
+  if (!/[\t;|]/.test(raw)) {
+    const numeric = (s: string) => {
+      try {
+        amount(s);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    for (let i = 0; i < normalized.length; i++) {
+      if (date(normalized[i]) < 0) continue;
+      const next = i + 1;
+      if (next >= normalized.length) continue;
+      const pair = normalized[next].trim().split(/\s+/);
+      if (pair.length === 2 && pair.every(numeric)) {
+        merged.set(i + 1, [
+          { line: i + 1, column: 1 },
+          { line: next + 1, column: 1 },
+          { line: next + 1, column: 2 },
+        ]);
+        normalized[i] += " " + pair.join(" ");
+        normalized[next] = "";
+      } else if (
+        numeric(normalized[next]) &&
+        next + 1 < normalized.length &&
+        numeric(normalized[next + 1])
+      ) {
+        merged.set(i + 1, [
+          { line: i + 1, column: 1 },
+          { line: next + 1, column: 1 },
+          { line: next + 2, column: 1 },
+        ]);
+        normalized[i] +=
+          " " + normalized[next].trim() + " " + normalized[next + 1].trim();
+        normalized[next] = "";
+        normalized[next + 1] = "";
+      }
+    }
+  }
+  const lines = normalized.filter((s) => s.trim());
   if (lines.length > 1000) throw Error("Select just the monthly table.");
   const first =
     lines.find(
@@ -94,7 +151,14 @@ export function extractTable(raw: string, scale = 1) {
     lines.find((l) => /\b(?:month|date|period|jan(?:uary)?)\b/i.test(l)) ||
     lines[0] ||
     "";
-  const delim = ["\t", ";", "|", ","].find((d) => first.split(d).length >= 3);
+  const delim = ["\t", ";", "|", ","].find(
+    (d) =>
+      first.split(d).length >= 3 &&
+      (d !== "," ||
+        /^(?:month|date|period|metric|revenue|sales|costs?|expenses?|jan(?:uary)?|\d{4}[-/]|\d{1,2}\/\d{1,2}\/)[^,]*,/i.test(
+          first,
+        )),
+  );
   const rows = lines.map((line) => {
     if (!delim)
       return line
@@ -111,15 +175,42 @@ export function extractTable(raw: string, scale = 1) {
       throw Error("Check quoted values or pasted delimiters.");
     return r.data[0].map((v) => v.trim());
   });
+  if (rawLines.length > 12000) throw Error("Select a document under 12,000 lines.");
+  const lineNumbers = normalized.flatMap((line, i) =>
+    line.trim() ? [i + 1] : [],
+  );
+  function cell(row: string[], column: number) {
+    const line = lineNumbers[rows.indexOf(row)];
+    const original = merged.get(line)?.[column];
+    let page: number | undefined;
+    for (let i = 0; i < line; i++) {
+      const marker = rawLines[i].trim().match(/^\[\[Page (\d+)\]\]$/);
+      if (marker) page = Number(marker[1]);
+    }
+    return {
+      line: original?.line ?? line,
+      column: original?.column ?? column + 1,
+      ...(page && page <= 2000 ? { page } : {}),
+    };
+  }
+  const references = new Map<
+    number,
+    { income: ReturnType<typeof cell>; cost: ReturnType<typeof cell> }
+  >();
   const found = new Map<number, number[]>();
   const years = new Set<string>();
   function track(s: string) {
     const year =
       s.match(/^((?:19|20)\d\d)[/-]/)?.[1] ??
       s.match(/[ ./-]((?:19|20)?\d\d)$/)?.[1];
-    if (year) years.add(year.length === 2 ? "20" + year : year);
+    if (year) {
+      const y = Number(year.length === 2 ? "20" + year : year);
+      years.add(String(y - (date(s) < fiscalStart - 1 ? 1 : 0)));
+    }
     if (years.size > 1)
-      throw Error("Mixed years. Select one January–December table.");
+      throw Error(
+        "Mixed fiscal years. Check the fiscal start and select one twelve-month period.",
+      );
   }
   function add(i: number, a: string, b: string) {
     if (found.has(i))
@@ -152,6 +243,10 @@ export function extractTable(raw: string, scale = 1) {
       if (m >= 0) {
         track(head[j]);
         add(m, a[j + offset], b[j + offset]);
+        references.set(m, {
+          income: cell(a, j + offset),
+          cost: cell(b, j + offset),
+        });
       }
     });
   } else {
@@ -185,19 +280,25 @@ export function extractTable(raw: string, scale = 1) {
             " column count. Quote amounts containing commas.",
         );
       add(i, row[ai], row[bi]);
+      references.set(i, { income: cell(row, ai), cost: cell(row, bi) });
     }
   }
   const missing = months.filter((_, i) => !found.has(i));
   if (missing.length) throw Error("Missing months · " + missing.join(", "));
-  const values = months.map((_, i) => found.get(i)!);
+  const order = Array.from(
+    { length: 12 },
+    (_, i) => (fiscalStart - 1 + i) % 12,
+  );
+  const values = order.map((i) => found.get(i)!);
   const totals = [0, 1].map((j) =>
     values.reduce((sum, row) => sum + row[j], 0),
   );
   return {
+    references: order.map((i) => references.get(i)!),
     year: [...years][0],
     values,
     totals,
-    csv: months.map((m, i) => [m, ...values[i]].join(",")).join("\n"),
+    csv: order.map((m, i) => [months[m], ...values[i]].join(",")).join("\n"),
     wide: wide.length > 0,
   };
 }

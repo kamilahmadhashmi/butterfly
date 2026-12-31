@@ -9,6 +9,7 @@ import {
   schema,
   possible,
 } from "./engine";
+import { fiscalName, fiscalPeriods } from "./calendar";
 const words = [
   "zero",
   "one",
@@ -23,8 +24,8 @@ const words = [
   "ten",
   "eleven",
 ];
-const month = (s: string) =>
-  months.findIndex((x) => x.toLowerCase() === s.slice(0, 3));
+const month = (s: string, l: Ledger) =>
+  fiscalPeriods(l).findIndex((x) => x.toLowerCase() === s.slice(0, 3));
 export function interpret(text: string, current: Plan, ledger: Ledger) {
   const q = text
     .toLowerCase()
@@ -41,10 +42,10 @@ export function interpret(text: string, current: Plan, ledger: Ledger) {
       /\b(\d+(?:\.\d+)?) (?:hires|engineers|developers|people|employees)\b/,
     );
   const hiringDate = q.match(
-    /\b(?:hire|hires|recruit\w*|hiring|engineers|team)\b[^,;]{0,25}?\b(jun\w*|jul\w*|aug\w*|sep\w*)\b/,
+    /\b(?:hire|hires|recruit\w*|hiring|engineers|team)\b[^,;]{0,25}?\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b/,
   );
   const release = q.match(
-    /\b(?:launch|release|ship)\w*\b[^,;]{0,16}?\b(aug\w*|sep\w*|oct\w*)\b/,
+    /\b(?:launch|release|ship)\w*\b[^,;]{0,16}?\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b/,
   );
   const marketing =
     q.match(
@@ -72,15 +73,9 @@ export function interpret(text: string, current: Plan, ledger: Ledger) {
     )
   )
     return null;
-  if (
-    /%|crore|million|₹?\d+,\d+/.test(q) ||
-    ((hires || hiringDate || release) &&
-      /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|nov(?:ember)?|dec(?:ember)?)\b(?!\s+(cash|revenue|burn|balance))/.test(
-        q,
-      ))
-  )
+  if (/%|crore|million|₹?\d+,\d+/.test(q))
     throw Error(
-      "Use hires from June to September, launch from August to October, and amounts in lakhs without percentages.",
+      "Use the supported fiscal hiring and launch windows, and amounts in lakhs without percentages.",
     );
   if (hires) p.hires = Number(hires[1]);
   if (
@@ -90,8 +85,8 @@ export function interpret(text: string, current: Plan, ledger: Ledger) {
   )
     p.hires = 0;
   if (hiringDate && !/\b(?:launch|release|ship)\w*\b/.test(hiringDate[0]))
-    p.start = month(hiringDate[1]);
-  if (release) p.launch = month(release[1]);
+    p.start = month(hiringDate[1], ledger);
+  if (release) p.launch = month(release[1], ledger);
   if (marketing) p.budget = Number(marketing[1]);
   if (penalty) p.loss = Number(penalty[1]);
   if (relative) {
@@ -101,11 +96,14 @@ export function interpret(text: string, current: Plan, ledger: Ledger) {
   }
   if (!schema.safeParse(p).success)
     throw Error(
-      "Choose 0–11 hires, ₹0–10L in whole lakhs for marketing and ₹0–18L for the penalty.",
+      "Check the fiscal hiring and launch windows, 0–11 hires, ₹0–10L marketing and ₹0–18L penalty.",
     );
   if (!possible(p))
     throw Error(
-      "An August launch requires at least eight hires starting in June.",
+      fiscalName(ledger, 7) +
+        " launch requires at least eight hires starting in " +
+        fiscalName(ledger, 5) +
+        ".",
     );
   const rows = simulate(p, ledger),
     end = rows[11],
@@ -118,7 +116,7 @@ export function interpret(text: string, current: Plan, ledger: Ledger) {
     q.match(
       /\b(?:cash|revenue|burn|balance|expenses)\s+(?:in|for|at)\s+([a-z]+)\b/,
     );
-  const m = when ? month(when[1]) : -1;
+  const m = when ? month(when[1], ledger) : -1;
   const selected = rows[m] || end;
   const changes = JSON.stringify(p) !== JSON.stringify(current);
   const answer =
@@ -131,15 +129,21 @@ export function interpret(text: string, current: Plan, ledger: Ledger) {
     money(selected.cost) +
     " expenses and " +
     money(selected.burn) +
-    " net burn. December cash changes by " +
+    " net burn. " +
+    fiscalName(ledger, 11) +
+    " cash changes by " +
     delta(end.cash - prior.cash) +
     " vs. history. " +
     (first
       ? "First nonpositive balance in " + first.month + "."
       : end.burn > 0
-        ? "Runway at December burn is " +
+        ? "Runway at " +
+          fiscalName(ledger, 11) +
+          " burn is " +
           (end.cash / end.burn).toFixed(1) +
           " months."
-        : "Cash stays positive and December has no net burn.");
+        : "Cash stays positive and " +
+          fiscalName(ledger, 11) +
+          " has no net burn.");
   return { p, changes, answer };
 }

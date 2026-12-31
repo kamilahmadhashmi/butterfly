@@ -8,23 +8,36 @@ import {
   frontier,
   type Settings,
 } from "../lib/operations";
-import { money, delta, months, ledgerSchema, type Ledger } from "../lib/engine";
+import { money, delta, months, type Ledger } from "../lib/engine";
 import type { Policy } from "../lib/worlds";
+import { readSnapshot } from "../lib/feed";
+import ProjectionStudio from "./ProjectionStudio";
+import type { Projection } from "../lib/projection-schema";
+import { fiscalName, fiscalPeriods } from "../lib/calendar";
 type Handle = { getFile: () => Promise<File> };
 export default function Operations({
   l,
   p,
   seed,
+  projection,
+  saveProjection,
 }: {
   l: Ledger;
   p: Policy;
   seed: number;
+  projection?: Projection;
+  saveProjection: (p: Projection) => void;
 }) {
   const [s, set] = useState(defaults),
     [control, input] = useState(""),
     [at, cut] = useState(6),
+    [bias, assumeBias] = useState(0),
     [feed, link] = useState<Handle>(),
     [live, update] = useState<Ledger>(),
+    [freshness, setFreshness] = useState<{
+      capturedAt?: string;
+      stale: boolean;
+    }>(),
     [msg, say] = useState(""),
     [grid, list] = useState<ReturnType<typeof frontier>>([]);
   const ledger = live || l;
@@ -38,15 +51,17 @@ export default function Operations({
       try {
         const f = await feed.getFile();
         if (f.size > 50000) throw Error();
-        const next = ledgerSchema.parse(JSON.parse(await f.text()));
+        const next = readSnapshot(JSON.parse(await f.text()));
         if (!done) {
-          update(next);
+          update(next.ledger);
+          setFreshness(next);
           say("Local feed · refreshed " + new Date().toLocaleTimeString());
         }
       } catch {
         if (!done) {
           say("Feed unavailable or invalid. Reverted to Lab ledger.");
           update(undefined);
+          setFreshness(undefined);
           link(undefined);
         }
       } finally {
@@ -101,9 +116,15 @@ export default function Operations({
   ];
   return (
     <>
+      <ProjectionStudio
+        ledger={ledger}
+        policy={p}
+        initial={projection}
+        onChange={saveProjection}
+      />
       <h3>Operating plan · {ledger.label}</h3>
       <p>
-        Start from the active policy’s December balance. These settings are
+        Start from the active policy’s {fiscalName(ledger,11)} balance. These settings are
         local to this view. Cash in ₹ lakh.
       </p>
       <label>
@@ -168,7 +189,7 @@ export default function Operations({
       </svg>
       <p>
         Central 90% · {money(end[0])} to {money(end[2])}. {result.alive} of 300
-        paths stayed positive from December. Mean delivered sales{" "}
+        paths stayed positive from {fiscalName(ledger,11)}. Mean delivered sales{" "}
         {money(result.fulfilled)}, lost demand {money(result.lost)}, closing
         backlog {money(result.backlog)}.
       </p>
@@ -192,7 +213,7 @@ export default function Operations({
       <details>
         <summary>How sales, delivery and finance interact</summary>
         <p>
-          Sales grows from December, with monthly demand noise fitted to
+          Sales grows from {fiscalName(ledger,11)}, with monthly demand noise fitted to
           deviations from a linear revenue trend. Supply noise has 12 percentage
           points of spread. The correlation control couples their Gaussian
           shocks. Delivery starts with 12% headroom. New hires ramp over four
@@ -200,20 +221,20 @@ export default function Operations({
           two months of inventory, services retain 60% of unmet orders, and
           software exposes 10% of capacity to supply variations. Finance holds
           estimated fixed expense constant and applies gross margin to delivered
-          orders. It carries forward December receivables, collection timing and
-          debt repayments. Prior shocks end in December. No new funding. These
+          orders. It carries forward {fiscalName(ledger,11)} receivables, collection timing and
+          debt repayments. Prior shocks end at the fiscal close. No new funding. These
           are illustrative operating assumptions.
         </p>
         <p>
           Fitted monthly trend {delta(fit.slope)} · residual deviation{" "}
-          {money(fit.sigma)} · rolling October–December forecast error{" "}
+          {money(fit.sigma)} · rolling {fiscalName(ledger,9)}–{fiscalName(ledger,11)} forecast error{" "}
           {money(fit.error)}. Seed {seed}.
         </p>
       </details>
       <details>
         <summary>Estimate an intervention with a comparison group</summary>
         <p>
-          Enter January–December revenue from a comparable untreated group in
+          Enter {fiscalName(ledger,0)}–{fiscalName(ledger,11)} revenue from a comparable untreated group in
           lakh. The estimate compares the change in recorded sales against that
           group. Use only with parallel trends, no spillovers and no
           simultaneous group-specific shock.
@@ -227,7 +248,7 @@ export default function Operations({
         <label>
           First affected month
           <select value={at} onChange={(e) => cut(+e.target.value)}>
-            {months.slice(4, 11).map((v, i) => (
+            {fiscalPeriods(ledger).slice(4, 11).map((v, i) => (
               <option value={i + 4} key={v}>
                 {v}
               </option>
@@ -235,11 +256,40 @@ export default function Operations({
           </select>
         </label>
         {did ? (
-          <p>
-            Difference in differences · {delta(did.estimate)} per month.
-            Pre-period placebo · {delta(did.placebo)}. A large placebo casts
-            doubt on parallel trends. A small one cannot establish causality.
-          </p>
+          <>
+            <p>
+              Difference in differences · {delta(did.estimate)} per month.
+              Pre-period placebo · {delta(did.placebo)}. A large placebo casts
+              doubt on parallel trends. A small one cannot establish causality.
+            </p>
+            <p>
+              Pre-period group gap trend · {delta(did.pretrend)} per month per
+              month.
+            </p>
+            <label>
+              Assumed unobserved bias in ₹ lakh per month
+              <input
+                type="number"
+                min={-1000000}
+                max={1000000}
+                step="any"
+                value={bias}
+                onChange={(e) =>
+                  assumeBias(
+                    Math.max(
+                      -1000000,
+                      Math.min(1000000, Number(e.target.value) || 0),
+                    ),
+                  )
+                }
+              />
+            </label>
+            <p>
+              Estimate after subtracting assumed bias ·{" "}
+              {delta(did.estimate - bias)}. This sensitivity calculation uses
+              your assumption and does not establish a causal effect.
+            </p>
+          </>
         ) : (
           <p>Enter exactly twelve nonnegative values.</p>
         )}
@@ -247,25 +297,38 @@ export default function Operations({
       <details>
         <summary>Connect a local data export</summary>
         <p>
-          Choose a JSON ledger updated by another system. This browser reads it
-          every ten seconds while visible. It affects this view only. Required
-          fields are label, opening, income and cost. Both arrays must have 12
-          numbers.
+          Choose a versioned JSON snapshot updated by another system. This
+          browser reads it every ten seconds while visible. It affects this view
+          only. Include a capturedAt timestamp and a ledger with twelve monthly
+          amounts. Older plain ledgers also work, with unknown freshness.
         </p>
         <a
-          href={
-            "data:application/json;charset=utf-8," +
-            encodeURIComponent(JSON.stringify(l))
-          }
-          download="ledger.json"
+          href="#snapshot"
+          onClick={(e) => {
+            e.currentTarget.href =
+              "data:application/json;charset=utf-8," +
+              encodeURIComponent(
+                JSON.stringify(
+                  {
+                    version: 1,
+                    capturedAt: new Date().toISOString(),
+                    ledger: l,
+                  },
+                  null,
+                  2,
+                ),
+              );
+          }}
+          download="butterfly-snapshot.json"
         >
-          Download ledger template
+          Download timestamped snapshot template
         </a>
         <button
           onClick={async () => {
             if (feed) {
               link(undefined);
               update(undefined);
+              setFreshness(undefined);
               say("");
               return;
             }
@@ -289,6 +352,13 @@ export default function Operations({
           {feed ? "Disconnect feed" : "Watch ledger file"}
         </button>
         <p role="status">{msg}</p>
+        {freshness && (
+          <p role="status">
+            {freshness.capturedAt
+              ? `Snapshot captured ${freshness.capturedAt}${freshness.stale ? " · Stale, older than 24 hours" : " · Within 24 hours"}`
+              : "Snapshot age unknown · Add a capturedAt timestamp to track freshness."}
+          </p>
+        )}
       </details>
     </>
   );
